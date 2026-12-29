@@ -4,6 +4,27 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [ee65f15] - 2026-12-29 18:11:01 IST
+
+- **Progression**: `b3568ec` --> `ee65f15`
+- **Old Commit Hash**: `b3568ec`
+- **New Commit Hash**: `ee65f15`
+- **Timestamp (IST)**: `2026-12-29 18:11:01 IST`
+- **Commit Message**: `docs: add professional Wordiva README`
+
+### Progression Summary
+Replaced the generic Flutter starter README at the repository root with a professional 5-section Wordiva document.
+Documented the app name, description, end users, learning outcomes, and the full technical flow from Login/Signup to Local Storage with a Mermaid flowchart.
+Listed Flutter, Dart, Material 3, Dictionary API, Firebase Authentication (not implemented), and Hive/SQLite (not used; shared_preferences and offline JSON shards are used).
+No application code was modified.
+
+### Keylogger Report
+setup/keylogger/Windows/logs/2026-12-29__18-00-31.log is the newest session log and records `commit_`, `push_the_files`, and a short Search-window keystroke.
+It matches staging only README.md for commit ee65f15 and requesting the push.
+The log file itself was left uncommitted by request; no root-path keylogger directory exists because setup/ is the single keylogger home.
+
+---
+
 ## [e27adb3] - 2026-12-29 18:02:24 IST
 
 - **Progression**: `8646768` --> `e27adb3`
