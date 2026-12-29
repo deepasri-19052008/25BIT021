@@ -68,27 +68,34 @@ class WordivaBrandMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final style = textStyle ??
+    final style =
+        textStyle ??
         TextStyle(
           fontSize: 20,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.3,
           color: onDark ? Colors.white : theme.colorScheme.onSurface,
         );
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          padding: const EdgeInsets.all(4),
-          decoration: BoxDecoration(
-            color: onDark ? Colors.white : theme.colorScheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(logoSize * 0.3),
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: onDark
+                  ? Colors.white
+                  : theme.colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(logoSize * 0.3),
+            ),
+            child: WordivaLogo(size: logoSize),
           ),
-          child: WordivaLogo(size: logoSize),
-        ),
-        SizedBox(width: gap),
-        Text('Wordiva', style: style),
-      ],
+          SizedBox(width: gap),
+          Text('Wordiva', style: style),
+        ],
+      ),
     );
   }
 }

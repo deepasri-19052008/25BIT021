@@ -1,22 +1,72 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../data/learning_progress.dart';
 import '../data/local_word_store.dart';
 import '../models/word_entry.dart';
+import '../services/pronunciation_service.dart';
+import 'progress_screen.dart';
 
-class SavedScreen extends StatelessWidget {
-  const SavedScreen({required this.store, required this.onSearch, super.key});
+class SavedScreen extends StatefulWidget {
+  const SavedScreen({
+    required this.store,
+    required this.onSearch,
+    this.progress,
+    super.key,
+  });
 
   final LocalWordStore store;
   final ValueChanged<String> onSearch;
+  final LearningProgressStore? progress;
+
+  @override
+  State<SavedScreen> createState() => _SavedScreenState();
+}
+
+class _SavedScreenState extends State<SavedScreen> {
+  final TextEditingController _filterController = TextEditingController();
+  String _filter = '';
+
+  @override
+  void dispose() {
+    _filterController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _confirmClearHistory() async {
+    final clear = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Clear recent searches?'),
+        content: const Text(
+          'This removes your search history from this device. Saved words stay untouched.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Clear'),
+          ),
+        ],
+      ),
+    );
+    if (clear == true && mounted) {
+      await widget.store.clearRecent();
+      setState(() {});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    final favorites = store.favorites;
-    final recent = store.recentWords;
+    final favorites = widget.store.favorites;
+    final recent = widget.store.recentWords;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Column(
         children: [
           Padding(
@@ -27,8 +77,12 @@ class SavedScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Your collection',
-                          style: theme.textTheme.headlineSmall),
+                      Text(
+                        'Your collection',
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                       Text(
                         '${favorites.length} saved · ${recent.length} recent searches',
                         style: theme.textTheme.bodySmall?.copyWith(
@@ -45,23 +99,113 @@ class SavedScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: TabBar(
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
               tabs: const [
                 Tab(text: 'Favourites', icon: Icon(Icons.bookmark_outline)),
                 Tab(text: 'History', icon: Icon(Icons.history)),
+                Tab(text: 'Progress', icon: Icon(Icons.insights_outlined)),
               ],
             ),
           ),
           Expanded(
             child: TabBarView(
               children: [
-                _SavedWordList(
-                  emptyMessage:
-                      'Words you save will be ready for you here, even offline.',
-                  entries: favorites,
-                  onTap: (entry) => onSearch(entry.word),
-                  trailing: const Icon(Icons.bookmark, size: 19),
+                Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                      child: TextField(
+                        controller: _filterController,
+                        onChanged: (value) =>
+                            setState(() => _filter = value.trim().toLowerCase()),
+                        decoration: InputDecoration(
+                          hintText: 'Filter saved words',
+                          isDense: true,
+                          prefixIcon: const Icon(Icons.filter_list, size: 20),
+                          suffixIcon: _filter.isEmpty
+                              ? null
+                              : IconButton(
+                                  tooltip: 'Clear filter',
+                                  onPressed: () {
+                                    _filterController.clear();
+                                    setState(() => _filter = '');
+                                  },
+                                  icon: const Icon(Icons.close, size: 18),
+                                ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: _SavedWordList(
+                        entries: favorites
+                            .where(
+                              (entry) =>
+                                  _filter.isEmpty ||
+                                  entry.word.toLowerCase().contains(_filter),
+                            )
+                            .toList(),
+                        emptyMessage: _filter.isNotEmpty
+                            ? 'No saved words match "$_filter".'
+                            : 'Words you save will be ready for you here, even offline.',
+                        onTap: (entry) => widget.onSearch(entry.word),
+                        onRemove: (entry) async {
+                          await widget.store.removeFavorite(entry.word);
+                          if (mounted) setState(() {});
+                        },
+                        onListen: (entry) => PronunciationService.instance
+                            .playPronunciation(
+                          audioUrl: entry.audioUrl,
+                          fallbackText: entry.word,
+                        ),
+                        onMaster: widget.progress == null
+                            ? null
+                            : (entry) async {
+                                await widget.progress!.markMastered(entry.word);
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        '${entry.word} marked as mastered (+10 XP)',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
+                        mastered: widget.progress?.masteredWords ?? const [],
+                      ),
+                    ),
+                  ],
                 ),
-                _RecentWordList(words: recent, onTap: onSearch),
+                Column(
+                  children: [
+                    if (recent.isNotEmpty)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton.icon(
+                          onPressed: _confirmClearHistory,
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          label: const Text('Clear history'),
+                        ),
+                      ),
+                    Expanded(
+                      child: _RecentWordList(
+                        words: recent,
+                        onTap: widget.onSearch,
+                        onRemove: (word) async {
+                          await widget.store.removeRecent(word);
+                          if (mounted) setState(() {});
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                widget.progress == null
+                    ? const Center(child: Text('Progress unavailable'))
+                    : ProgressScreen(
+                        progress: widget.progress!,
+                        favoritesCount: favorites.length,
+                      ),
               ],
             ),
           ),
@@ -76,19 +220,25 @@ class _SavedWordList extends StatelessWidget {
     required this.emptyMessage,
     required this.entries,
     required this.onTap,
-    required this.trailing,
+    required this.onRemove,
+    required this.onListen,
+    required this.onMaster,
+    required this.mastered,
   });
 
   final String emptyMessage;
   final List<WordEntry> entries;
   final ValueChanged<WordEntry> onTap;
-  final Widget trailing;
+  final ValueChanged<WordEntry> onRemove;
+  final ValueChanged<WordEntry> onListen;
+  final ValueChanged<WordEntry>? onMaster;
+  final List<String> mastered;
 
   @override
   Widget build(BuildContext context) {
     if (entries.isEmpty) return _EmptyCollection(message: emptyMessage);
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
       itemCount: entries.length,
       separatorBuilder: (_, _) => const SizedBox(height: 6),
       itemBuilder: (context, index) {
@@ -97,15 +247,71 @@ class _SavedWordList extends StatelessWidget {
           (meaning) => meaning.definitions,
         );
         final definition = definitions.isEmpty ? null : definitions.first.text;
+        final isMastered = mastered.contains(entry.word.toLowerCase());
         return Card(
           child: ListTile(
-            title: Text(
-              entry.word,
-              style: const TextStyle(fontWeight: FontWeight.w700),
+            leading: CircleAvatar(
+              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+              child: Text(
+                entry.word.substring(0, 1).toUpperCase(),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onPrimaryContainer,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ),
-            subtitle: definition == null ? null : Text(definition, maxLines: 2),
-            trailing: trailing,
+            title: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    entry.word,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                if (isMastered) ...[
+                  const SizedBox(width: 6),
+                  Icon(
+                    Icons.verified,
+                    size: 16,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ],
+              ],
+            ),
+            subtitle: definition == null
+                ? null
+                : Text(definition, maxLines: 2, overflow: TextOverflow.ellipsis),
             onTap: () => onTap(entry),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: 'Play pronunciation',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => onListen(entry),
+                  icon: const Icon(Icons.volume_up_outlined, size: 19),
+                ),
+                if (onMaster != null && !isMastered)
+                  IconButton(
+                    tooltip: 'Mark as mastered',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => onMaster!(entry),
+                    icon: const Icon(Icons.verified_outlined, size: 19),
+                  ),
+                IconButton(
+                  tooltip: 'Remove from favourites',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => onRemove(entry),
+                  icon: Icon(
+                    Icons.bookmark,
+                    size: 19,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -114,10 +320,15 @@ class _SavedWordList extends StatelessWidget {
 }
 
 class _RecentWordList extends StatelessWidget {
-  const _RecentWordList({required this.words, required this.onTap});
+  const _RecentWordList({
+    required this.words,
+    required this.onTap,
+    required this.onRemove,
+  });
 
   final List<String> words;
   final ValueChanged<String> onTap;
+  final ValueChanged<String> onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -127,14 +338,25 @@ class _RecentWordList extends StatelessWidget {
       );
     }
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
+      padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
       itemCount: words.length,
       separatorBuilder: (_, _) => const SizedBox(height: 6),
       itemBuilder: (context, index) => Card(
         child: ListTile(
           leading: const Icon(Icons.history),
           title: Text(words[index]),
-          trailing: const Icon(Icons.arrow_forward_ios, size: 15),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: 'Remove from history',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => onRemove(words[index]),
+                icon: const Icon(Icons.close, size: 18),
+              ),
+              const Icon(Icons.arrow_forward_ios, size: 15),
+            ],
+          ),
           onTap: () => onTap(words[index]),
         ),
       ),
@@ -149,23 +371,29 @@ class _EmptyCollection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(28),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.style_outlined,
-            size: 46,
-            color: Theme.of(context).colorScheme.primary,
-          ),
-          const SizedBox(height: 12),
-          Text(
-            message,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyLarge,
-          ),
-        ],
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.style_outlined,
+              size: 46,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            const SizedBox(height: 12),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 280),
+              child: Text(
+                message,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );

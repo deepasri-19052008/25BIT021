@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/conversation_scenarios.dart';
 import '../data/learning_progress.dart';
+import '../services/pronunciation_service.dart';
+import 'practice/interview_screen.dart';
+import 'practice/speaking_screen.dart';
 
 class PracticeScreen extends StatefulWidget {
   const PracticeScreen({
@@ -52,7 +55,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
     if (scenario == null) return;
     if (_turnIndex == scenario.turns.length - 1) {
       setState(() => _completed = true);
-      widget.progress.recordPractice();
+      widget.progress.recordPractice(scenario.title);
       return;
     }
     setState(() {
@@ -70,9 +73,11 @@ class _PracticeScreenState extends State<PracticeScreen> {
   @override
   Widget build(BuildContext context) {
     final scenario = _scenario;
-    if (scenario == null) return _ScenarioList(onStart: _start);
-    if (_completed) {
-      return _CompletionCard(
+    Widget conversation;
+    if (scenario == null) {
+      conversation = _ScenarioList(onStart: _start);
+    } else if (_completed) {
+      conversation = _CompletionCard(
         scenario: scenario,
         score: _score,
         results: _results,
@@ -80,16 +85,46 @@ class _PracticeScreenState extends State<PracticeScreen> {
         onExit: _exit,
         onSearch: widget.onSearch,
       );
+    } else {
+      conversation = _ConversationView(
+        scenario: scenario,
+        turnIndex: _turnIndex,
+        selectedReply: _selectedReply,
+        results: _results,
+        onSelect: _select,
+        onContinue: _continue,
+        onExit: _exit,
+        onSearch: widget.onSearch,
+      );
     }
-    return _ConversationView(
-      scenario: scenario,
-      turnIndex: _turnIndex,
-      selectedReply: _selectedReply,
-      results: _results,
-      onSelect: _select,
-      onContinue: _continue,
-      onExit: _exit,
-      onSearch: widget.onSearch,
+    return DefaultTabController(
+      length: 3,
+      child: Column(
+        children: [
+          const TabBar(
+            tabs: [
+              Tab(text: 'Conversations', icon: Icon(Icons.forum_outlined)),
+              Tab(text: 'Speaking', icon: Icon(Icons.mic_none)),
+              Tab(text: 'Interview', icon: Icon(Icons.business_center_outlined)),
+            ],
+          ),
+          Expanded(
+            child: TabBarView(
+              children: [
+                conversation,
+                SpeakingScreen(
+                  progress: widget.progress,
+                  onSearch: widget.onSearch,
+                ),
+                InterviewScreen(
+                  progress: widget.progress,
+                  onSearch: widget.onSearch,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -327,6 +362,15 @@ class _ConversationView extends StatelessWidget {
                             ),
                           ),
                         ),
+                        IconButton(
+                          tooltip: 'Listen to phrase',
+                          visualDensity: VisualDensity.compact,
+                          icon: Icon(Icons.volume_up_outlined,
+                              size: 18,
+                              color: scheme.onSecondaryContainer),
+                          onPressed: () => PronunciationService.instance
+                              .speak(turn.keyPhrase),
+                        ),
                         if (onSearch != null)
                           IconButton(
                             tooltip: 'Look up phrase',
@@ -459,6 +503,25 @@ class _ChatBubble extends StatelessWidget {
               text,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: isUser ? scheme.onPrimary : scheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Align(
+              alignment: Alignment.centerRight,
+              child: InkWell(
+                onTap: () =>
+                    PronunciationService.instance.speak(text),
+                borderRadius: BorderRadius.circular(8),
+                child: Padding(
+                  padding: const EdgeInsets.all(3),
+                  child: Icon(
+                    Icons.volume_up_outlined,
+                    size: 16,
+                    color: isUser
+                        ? scheme.onPrimary.withValues(alpha: 0.85)
+                        : scheme.primary,
+                  ),
+                ),
               ),
             ),
           ],

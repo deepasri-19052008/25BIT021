@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/learning_progress.dart';
 import '../data/local_word_store.dart';
 import '../models/word_entry.dart';
 import '../services/dictionary_service.dart';
+import '../services/pronunciation_service.dart';
 import '../widgets/word_detail_card.dart';
 
 class SearchScreen extends StatefulWidget {
@@ -15,6 +17,7 @@ class SearchScreen extends StatefulWidget {
     this.initialQuery,
     this.autoFocus = false,
     this.progress,
+    this.onPracticeSpeaking,
     super.key,
   });
 
@@ -23,6 +26,7 @@ class SearchScreen extends StatefulWidget {
   final String? initialQuery;
   final bool autoFocus;
   final LearningProgressStore? progress;
+  final ValueChanged<String>? onPracticeSpeaking;
 
   @override
   State<SearchScreen> createState() => _SearchScreenState();
@@ -49,6 +53,8 @@ class _SearchScreenState extends State<SearchScreen> {
   String? _lastQuery;
   bool _canRetry = false;
   List<String> _suggestions = [];
+  bool _listening = false;
+  String? _voiceError;
 
   @override
   void initState() {
@@ -68,6 +74,7 @@ class _SearchScreenState extends State<SearchScreen> {
     _focusNode.removeListener(_onFocusChanged);
     _controller.dispose();
     _focusNode.dispose();
+    unawaited(PronunciationService.instance.stopListening());
     super.dispose();
   }
 
@@ -111,6 +118,33 @@ class _SearchScreenState extends State<SearchScreen> {
     _focusNode.requestFocus();
   }
 
+  Future<void> _voiceLookup() async {
+    if (_listening) {
+      await PronunciationService.instance.stopListening();
+      if (mounted) setState(() => _listening = false);
+      return;
+    }
+    setState(() {
+      _listening = true;
+      _voiceError = null;
+    });
+    final result = await PronunciationService.instance.listenOnce(
+      timeout: const Duration(seconds: 8),
+    );
+    if (!mounted) return;
+    setState(() => _listening = false);
+    if (result.unavailable || result.error != null || !result.hasText) {
+      setState(
+        () => _voiceError = result.error ?? 'No word was recognised.',
+      );
+      return;
+    }
+    final words = PronunciationService.normalizeWords(result.text);
+    final spoken = words.isNotEmpty ? words.first : result.text.trim();
+    _controller.text = spoken;
+    _lookup(spoken);
+  }
+
   Future<void> _loadSuggestions(String query) async {
     setState(() {
       _loadingSuggestions = true;
@@ -137,7 +171,7 @@ class _SearchScreenState extends State<SearchScreen> {
   Future<void> _lookup(String query) async {
     final word = query.trim();
     if (word.isEmpty) return;
-    widget.progress?.recordLookup();
+    widget.progress?.recordLookup(word);
     _suggestionTimer?.cancel();
     FocusScope.of(context).unfocus();
     setState(() {
@@ -214,10 +248,15 @@ class _SearchScreenState extends State<SearchScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
       children: [
-        Text('Find your word', style: theme.textTheme.headlineSmall),
+        Text(
+          'Find your word',
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         const SizedBox(height: 5),
         Text(
-          'Search over 107,000 English words with meanings, phonetics, examples, and offline support.',
+          'Search over 107,000 English words with meanings, phonetics, audio, examples, and offline support.',
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -237,6 +276,13 @@ class _SearchScreenState extends State<SearchScreen> {
             suffixIcon: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                IconButton(
+                  key: const ValueKey('word-search-voice'),
+                  tooltip: _listening ? 'Stop voice search' : 'Voice search',
+                  color: _listening ? theme.colorScheme.error : null,
+                  onPressed: _voiceLookup,
+                  icon: Icon(_listening ? Icons.stop : Icons.mic_none),
+                ),
                 if (_controller.text.isNotEmpty)
                   IconButton(
                     key: const ValueKey('word-search-clear'),
@@ -254,6 +300,15 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
           ),
         ),
+        if (_voiceError != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            _voiceError!,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+        ],
         if (_isLoading) ...[
           const SizedBox(height: 22),
           const Center(child: CircularProgressIndicator()),
@@ -310,11 +365,12 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
           ),
           if (_suggestions.isNotEmpty) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
             _SuggestionList(
-              title: 'Suggested spellings',
+              title: 'Did you mean?',
               words: _suggestions,
               onSelected: _lookup,
+              highlight: true,
             ),
           ],
           if (_suggestionError != null)
@@ -335,7 +391,8 @@ class _SearchScreenState extends State<SearchScreen> {
             isFavorite: widget.store.isFavorite(entry.word),
             onFavoritePressed: () => _toggleFavorite(entry),
             onWordSelected: _lookup,
-          ),
+            onPracticeSpeaking: widget.onPracticeSpeaking,
+          ).animate().fade(duration: 280.ms).slideY(begin: 0.04, end: 0),
         ],
         if (!_isLoading && _entry == null && _errorMessage == null) ...[
           if (!_showSuggestions && _controller.text.trim().isEmpty) ...[
@@ -379,21 +436,40 @@ class _SuggestionList extends StatelessWidget {
     required this.title,
     required this.words,
     required this.onSelected,
+    this.highlight = false,
   });
 
   final String title;
   final List<String> words;
   final ValueChanged<String> onSelected;
+  final bool highlight;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Column(
+    final child = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: Text(title, style: theme.textTheme.titleSmall),
+          child: Row(
+            children: [
+              if (highlight) ...[
+                Icon(
+                  Icons.spellcheck,
+                  size: 17,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                title,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
         ),
         Wrap(
           spacing: 8,
@@ -409,6 +485,15 @@ class _SuggestionList extends StatelessWidget {
               .toList(),
         ),
       ],
+    );
+    if (!highlight) return child;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: child,
     );
   }
 }

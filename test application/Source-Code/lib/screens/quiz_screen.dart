@@ -1,18 +1,22 @@
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/learning_progress.dart';
 import '../data/quiz_bank.dart';
+import '../services/pronunciation_service.dart';
 
 class QuizScreen extends StatefulWidget {
   const QuizScreen({
     this.topic,
     required this.progress,
+    this.savedQuestions,
     this.onSearch,
     super.key,
   });
 
   final String? topic;
   final LearningProgressStore progress;
+  final List<QuizQuestion>? savedQuestions;
   final ValueChanged<String>? onSearch;
 
   @override
@@ -20,7 +24,9 @@ class QuizScreen extends StatefulWidget {
 }
 
 class _QuizScreenState extends State<QuizScreen> {
-  late final List<QuizQuestion> _questions = questionsForTopic(widget.topic);
+  late final List<QuizQuestion> _questions = widget.savedQuestions != null
+      ? widget.savedQuestions!
+      : questionsForTopic(widget.topic);
   late final List<int?> _answers = List<int?>.filled(_questions.length, null);
   int _index = 0;
   bool _showResults = false;
@@ -191,6 +197,12 @@ class _QuestionView extends StatelessWidget {
                       ),
                     ],
                     const Spacer(),
+                    IconButton(
+                      tooltip: 'Hear ${question.word}',
+                      onPressed: () =>
+                          PronunciationService.instance.speak(question.word),
+                      icon: const Icon(Icons.volume_up_outlined),
+                    ),
                     if (onSearch != null)
                       IconButton(
                         tooltip: 'Look up ${question.word}',
@@ -424,7 +436,7 @@ class _QuizOption extends StatelessWidget {
           ),
         ),
       ),
-    ).wrapBorder(borderColor);
+    ).wrapBorder(borderColor).animate().fade(duration: 220.ms);
   }
 }
 

@@ -1,7 +1,10 @@
-import 'package:audioplayers/audioplayers.dart';
+import 'dart:async';
+
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/word_entry.dart';
+import '../services/pronunciation_service.dart';
 
 class WordDetailCard extends StatefulWidget {
   const WordDetailCard({
@@ -9,6 +12,7 @@ class WordDetailCard extends StatefulWidget {
     required this.isFavorite,
     required this.onFavoritePressed,
     this.onWordSelected,
+    this.onPracticeSpeaking,
     super.key,
   });
 
@@ -16,38 +20,33 @@ class WordDetailCard extends StatefulWidget {
   final bool isFavorite;
   final VoidCallback onFavoritePressed;
   final ValueChanged<String>? onWordSelected;
+  final ValueChanged<String>? onPracticeSpeaking;
 
   @override
   State<WordDetailCard> createState() => _WordDetailCardState();
 }
 
 class _WordDetailCardState extends State<WordDetailCard> {
-  AudioPlayer? _audioPlayer;
   bool _playingAudio = false;
+  Timer? _playingTimer;
 
   @override
   void dispose() {
-    _audioPlayer?.dispose();
+    _playingTimer?.cancel();
+    unawaited(PronunciationService.instance.stopSpeaking());
     super.dispose();
   }
 
   Future<void> _playPronunciation() async {
-    final audioUrl = widget.entry.audioUrl;
-    if (audioUrl == null) return;
     setState(() => _playingAudio = true);
-    try {
-      _audioPlayer ??= AudioPlayer();
-      await _audioPlayer!.play(UrlSource(audioUrl));
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Pronunciation audio could not be played: $error'),
-        ),
-      );
-    } finally {
+    _playingTimer?.cancel();
+    await PronunciationService.instance.playPronunciation(
+      audioUrl: widget.entry.audioUrl,
+      fallbackText: widget.entry.word,
+    );
+    _playingTimer = Timer(const Duration(seconds: 2), () {
       if (mounted) setState(() => _playingAudio = false);
-    }
+    });
   }
 
   @override
@@ -138,16 +137,16 @@ class _WordDetailCardState extends State<WordDetailCard> {
                     ],
                   ),
                 ),
-                if (entry.audioUrl != null)
-                  IconButton.filledTonal(
-                    tooltip: 'Play pronunciation',
-                    onPressed: _playingAudio ? null : _playPronunciation,
-                    icon: Icon(
-                      _playingAudio
-                          ? Icons.volume_up
-                          : Icons.volume_up_outlined,
-                    ),
+                IconButton.filledTonal(
+                  tooltip: 'Play pronunciation',
+                  onPressed: _playingAudio ? null : _playPronunciation,
+                  icon: Icon(
+                    _playingAudio ? Icons.graphic_eq : Icons.volume_up_outlined,
                   ),
+                ).animate(target: _playingAudio ? 1 : 0).scale(
+                  duration: 450.ms,
+                  curve: Curves.easeInOut,
+                ),
                 IconButton(
                   tooltip: widget.isFavorite
                       ? 'Remove favourite'
@@ -160,6 +159,18 @@ class _WordDetailCardState extends State<WordDetailCard> {
                 ),
               ],
             ),
+            if (widget.onPracticeSpeaking != null) ...[
+              const SizedBox(height: 10),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  onPressed: () =>
+                      widget.onPracticeSpeaking!(entry.word),
+                  icon: const Icon(Icons.mic_none, size: 18),
+                  label: const Text('Practise saying it'),
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             Container(
               width: double.infinity,

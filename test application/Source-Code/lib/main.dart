@@ -4,17 +4,57 @@ import 'data/learning_progress.dart';
 import 'data/local_word_store.dart';
 import 'models/user_profile.dart';
 import 'screens/auth/auth_screen.dart';
+import 'screens/games/fill_blanks_screen.dart';
+import 'screens/games/matching_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/learn_screen.dart';
+import 'screens/practice/interview_screen.dart';
+import 'screens/practice/speaking_screen.dart';
 import 'screens/practice_screen.dart';
+import 'screens/quiz_screen.dart';
 import 'screens/saved_screen.dart';
 import 'screens/search_screen.dart';
 import 'services/dictionary_service.dart';
 import 'widgets/wordiva_brand.dart';
 
+final ColorScheme _lightColorScheme = ColorScheme.fromSeed(
+  seedColor: const Color(0xFF167D76),
+  brightness: Brightness.light,
+);
+
+final ColorScheme _darkColorScheme = ColorScheme.fromSeed(
+  seedColor: const Color(0xFF75D3C5),
+  brightness: Brightness.dark,
+);
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   runApp(const WordivaBootstrapper());
+}
+
+class WordivaSplashScreen extends StatelessWidget {
+  const WordivaSplashScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      backgroundColor: theme.colorScheme.surface,
+      body: SafeArea(
+        child: Center(
+          child: WordivaBrandMark(
+            logoSize: 84,
+            gap: 16,
+            textStyle: theme.textTheme.headlineMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.5,
+              color: theme.colorScheme.onSurface,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class WordivaBootstrapper extends StatefulWidget {
@@ -39,19 +79,39 @@ class _WordivaBootstrapperState extends State<WordivaBootstrapper> {
     builder: (context, snapshot) {
       if (snapshot.hasError) {
         return MaterialApp(
+          title: 'Wordiva',
+          debugShowCheckedModeBanner: false,
+          theme: _buildWordivaTheme(_lightColorScheme),
+          darkTheme: _buildWordivaTheme(_darkColorScheme),
           home: Scaffold(
-            body: Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text('Wordiva could not start: ${snapshot.error}'),
+            body: SafeArea(
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const WordivaLogo(size: 64),
+                      const SizedBox(height: 16),
+                      Text(
+                        'Wordiva could not start: ${snapshot.error}',
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
           ),
         );
       }
       if (!snapshot.hasData) {
-        return const MaterialApp(
-          home: Scaffold(body: Center(child: CircularProgressIndicator())),
+        return MaterialApp(
+          title: 'Wordiva',
+          debugShowCheckedModeBanner: false,
+          theme: _buildWordivaTheme(_lightColorScheme),
+          darkTheme: _buildWordivaTheme(_darkColorScheme),
+          home: const WordivaSplashScreen(),
         );
       }
       final data = snapshot.data!;
@@ -65,10 +125,7 @@ class _WordivaBootstrapperState extends State<WordivaBootstrapper> {
 }
 
 class _BootstrapData {
-  const _BootstrapData({
-    required this.store,
-    required this.progress,
-  });
+  const _BootstrapData({required this.store, required this.progress});
 
   final LocalWordStore store;
   final LearningProgressStore progress;
@@ -95,20 +152,23 @@ class WordivaApp extends StatefulWidget {
 }
 
 class _WordivaAppState extends State<WordivaApp> {
-  late final DictionaryService _dictionary = widget.dictionary ??
-      DictionaryService(store: widget.store);
+  late final DictionaryService _dictionary =
+      widget.dictionary ?? DictionaryService(store: widget.store);
   late final LearningProgressStore _progress =
       widget.progress ?? LearningProgressStore();
   late ThemeMode _themeMode = widget.store.isDarkMode
       ? ThemeMode.dark
       : ThemeMode.light;
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
   bool _showAuth = false;
   String? _displayName;
   int _selectedIndex = 0;
   int _searchKey = 0;
   String? _initialQuery;
-  final List<ScrollController> _pageScrollControllers =
-      List.generate(5, (_) => ScrollController());
+  final List<ScrollController> _pageScrollControllers = List.generate(
+    5,
+    (_) => ScrollController(),
+  );
 
   @override
   void initState() {
@@ -132,6 +192,66 @@ class _WordivaAppState extends State<WordivaApp> {
       _initialQuery = word;
       _searchKey++;
     });
+  }
+
+  void _openQuiz([String? topic]) {
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(
+        builder: (_) => QuizScreen(
+          topic: topic,
+          progress: _progress,
+          onSearch: _openSearch,
+        ),
+      ),
+    );
+  }
+
+  void _openBlanks([String? topic]) {
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(
+        builder: (_) => FillBlanksScreen(
+          topic: topic,
+          progress: _progress,
+          onSearch: _openSearch,
+        ),
+      ),
+    );
+  }
+
+  void _openMatching([String? topic]) {
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(
+        builder: (_) => MatchingScreen(
+          topic: topic,
+          progress: _progress,
+          onSearch: _openSearch,
+        ),
+      ),
+    );
+  }
+
+  void _openSpeaking({String? text, String? title}) {
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(
+        builder: (_) => SpeakingScreen(
+          progress: _progress,
+          initialText: text,
+          initialTitle: title,
+          onSearch: _openSearch,
+        ),
+      ),
+    );
+  }
+
+  void _openInterview() {
+    _navigatorKey.currentState?.push(
+      MaterialPageRoute<void>(
+        builder: (_) => InterviewScreen(
+          progress: _progress,
+          onSearch: _openSearch,
+        ),
+      ),
+    );
   }
 
   Future<void> _toggleTheme() async {
@@ -158,21 +278,15 @@ class _WordivaAppState extends State<WordivaApp> {
 
   @override
   Widget build(BuildContext context) {
-    final lightScheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF167D76),
-      brightness: Brightness.light,
-    );
-    final darkScheme = ColorScheme.fromSeed(
-      seedColor: const Color(0xFF75D3C5),
-      brightness: Brightness.dark,
-    );
-    final theme = _buildTheme(lightScheme);
-    final darkTheme = _buildTheme(darkScheme);
+    final theme = _buildWordivaTheme(_lightColorScheme);
+    final darkTheme = _buildWordivaTheme(_darkColorScheme);
 
     if (_showAuth) {
       return MaterialApp(
         title: 'Wordiva',
+        navigatorKey: _navigatorKey,
         debugShowCheckedModeBanner: false,
+        initialRoute: '/',
         themeMode: _themeMode,
         theme: theme,
         darkTheme: darkTheme,
@@ -193,7 +307,14 @@ class _WordivaAppState extends State<WordivaApp> {
         progress: _progress,
         onSearch: _openSearch,
         onOpenLearn: () => setState(() => _selectedIndex = 2),
-        onOpenPractice: () => setState(() => _selectedIndex = 4),
+        onOpenPractice: () => setState(() => _selectedIndex = 3),
+        onOpenQuiz: () => _openQuiz(),
+        onOpenBlanks: () => _openBlanks(),
+        onOpenMatch: () => _openMatching(),
+        onOpenSpeaking: () => _openSpeaking(),
+        onOpenInterview: _openInterview,
+        onOpenProgress: () => setState(() => _selectedIndex = 4),
+        onOpenSaved: () => setState(() => _selectedIndex = 4),
         displayName: _displayName,
       ),
       SearchScreen(
@@ -202,22 +323,30 @@ class _WordivaAppState extends State<WordivaApp> {
         dictionary: _dictionary,
         initialQuery: _initialQuery,
         progress: _progress,
+        onPracticeSpeaking: (word) => _openSpeaking(text: word),
       ),
       LearnScreen(
         progress: _progress,
+        store: widget.store,
         onSearch: (word) => _openSearch(word),
-        onOpenPractice: () => setState(() => _selectedIndex = 4),
+        onOpenPractice: () => setState(() => _selectedIndex = 3),
       ),
       PracticeScreen(
         progress: _progress,
         onSearch: (phrase) => _openSearch(phrase),
       ),
-      SavedScreen(store: widget.store, onSearch: (word) => _openSearch(word)),
+      SavedScreen(
+        store: widget.store,
+        progress: _progress,
+        onSearch: (word) => _openSearch(word),
+      ),
     ];
 
     return MaterialApp(
       title: 'Wordiva',
+      navigatorKey: _navigatorKey,
       debugShowCheckedModeBanner: false,
+      initialRoute: '/',
       themeMode: _themeMode,
       theme: theme,
       darkTheme: darkTheme,
@@ -305,38 +434,38 @@ class _WordivaAppState extends State<WordivaApp> {
       ),
     );
   }
-
-  ThemeData _buildTheme(ColorScheme scheme) => ThemeData(
-    useMaterial3: true,
-    colorScheme: scheme,
-    scaffoldBackgroundColor: scheme.surface,
-    appBarTheme: AppBarTheme(
-      backgroundColor: scheme.surface,
-      surfaceTintColor: Colors.transparent,
-    ),
-    cardTheme: CardThemeData(
-      color: scheme.surfaceContainerLow,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.45)),
-      ),
-    ),
-    inputDecorationTheme: InputDecorationTheme(
-      filled: true,
-      fillColor: scheme.surfaceContainerLow,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: scheme.outlineVariant),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: scheme.outlineVariant),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide(color: scheme.primary, width: 1.6),
-      ),
-    ),
-  );
 }
+
+ThemeData _buildWordivaTheme(ColorScheme scheme) => ThemeData(
+  useMaterial3: true,
+  colorScheme: scheme,
+  scaffoldBackgroundColor: scheme.surface,
+  appBarTheme: AppBarTheme(
+    backgroundColor: scheme.surface,
+    surfaceTintColor: Colors.transparent,
+  ),
+  cardTheme: CardThemeData(
+    color: scheme.surfaceContainerLow,
+    elevation: 0,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
+      side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.45)),
+    ),
+  ),
+  inputDecorationTheme: InputDecorationTheme(
+    filled: true,
+    fillColor: scheme.surfaceContainerLow,
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: scheme.outlineVariant),
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: scheme.outlineVariant),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(16),
+      borderSide: BorderSide(color: scheme.primary, width: 1.6),
+    ),
+  ),
+);
