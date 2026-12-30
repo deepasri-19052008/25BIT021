@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 
 import 'package:audioplayers/audioplayers.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -26,35 +28,151 @@ class PronunciationService {
 
   final FlutterTts _tts = FlutterTts();
   final SpeechToText _speech = SpeechToText();
-  Future<void>? _ttsInit;
+  Future<bool>? _ttsInit;
   Future<bool>? _speechInit;
+  String? _resolvedLanguage;
   void Function(SpeechRecognitionError)? _onSpeechError;
   void Function(String)? _onSpeechStatus;
 
   Future<bool> _ensureTts() async {
+    final inFlight = _ttsInit;
+    if (inFlight != null) return inFlight;
+    final future = _initTts();
+    _ttsInit = future;
+    final ok = await future;
+    if (!ok) _ttsInit = null;
+    return ok;
+  }
+
+  Future<bool> _initTts() async {
     try {
-      _ttsInit ??= () async {
-        await _tts.setLanguage('en-US');
-        await _tts.setSpeechRate(0.86);
-        await _tts.setVolume(1.0);
-        await _tts.setPitch(1.0);
-      }();
-      await _ttsInit;
+      await _tts.awaitSpeakCompletion(true);
+      if (!kIsWeb && Platform.isAndroid) {
+        final engine = await _tts.getDefaultEngine;
+        if (engine == null) {
+          debugPrint('TTS: no default engine available');
+        }
+      }
+
+      final language = await _resolveEnglishLanguage();
+      if (language != null) {
+        _resolvedLanguage = language;
+        await _tts.setLanguage(language);
+      }
+
+      await _configureVoice(language ?? _resolvedLanguage);
+      await _tts.setSpeechRate(0.46);
+      await _tts.setVolume(1.0);
+      await _tts.setPitch(1.0);
+
+      if (!kIsWeb && Platform.isIOS) {
+        await _tts.setSharedInstance(true);
+        await _tts.setIosAudioCategory(
+          IosTextToSpeechAudioCategory.playback,
+          [
+            IosTextToSpeechAudioCategoryOptions.allowBluetooth,
+            IosTextToSpeechAudioCategoryOptions.allowBluetoothA2DP,
+            IosTextToSpeechAudioCategoryOptions.mixWithOthers,
+            IosTextToSpeechAudioCategoryOptions.defaultToSpeaker,
+          ],
+          IosTextToSpeechAudioMode.defaultMode,
+        );
+      }
+
+      final available = await _tts.isLanguageAvailable(language ?? 'en-US');
+      if (available is bool && !available && _resolvedLanguage == null) {
+        debugPrint('TTS: no English language available');
+        return false;
+      }
       return true;
-    } catch (_) {
+    } catch (e) {
+      debugPrint('TTS init failed: $e');
       return false;
     }
   }
 
-  Future<void> speak(String text, {double rate = 0.86}) async {
+  Future<String?> _resolveEnglishLanguage() async {
+    const preferred = ['en-US', 'en-GB', 'en-AU', 'en-IN', 'en'];
+    try {
+      final languages = await _tts.getLanguages;
+      final available = <String>{
+        for (final lang in languages ?? const [])
+          lang.toString().replaceAll('_', '-'),
+      };
+      for (final candidate in preferred) {
+        if (available.contains(candidate)) return candidate;
+      }
+      for (final lang in available) {
+        if (lang.toLowerCase().startsWith('en')) return lang;
+      }
+      for (final candidate in preferred) {
+        final ok = await _tts.isLanguageAvailable(candidate);
+        if (ok is bool && ok) return candidate;
+      }
+    } catch (_) {}
+    return 'en-US';
+  }
+
+  Future<void> _configureVoice(String? language) async {
+    if (language == null) return;
+    try {
+      final voices = await _tts.getVoices;
+      if (voices is! List) return;
+      final langPrefix = language.toLowerCase().split('-').first;
+      Map<String, String>? best;
+      for (final raw in voices) {
+        if (raw is! Map) continue;
+        final voice = <String, String>{
+          for (final entry in raw.entries)
+            entry.key.toString(): entry.value.toString(),
+        };
+        final name = (voice['name'] ?? '').toLowerCase();
+        final locale = (voice['locale'] ?? '').replaceAll('_', '-').toLowerCase();
+        if (locale.isEmpty && name.isEmpty) continue;
+        final matchesLang =
+            locale == language.toLowerCase() || locale.startsWith('$langPrefix-') || locale == langPrefix;
+        if (!matchesLang) continue;
+        best ??= voice;
+        final quality = (voice['quality'] ?? '').toLowerCase();
+        final notNetwork = !name.contains('network') && !name.contains('online');
+        final isEnhanced = quality.contains('enhanced') ||
+            quality.contains('high') ||
+            name.contains('enhanced') ||
+            name.contains('premium') ||
+            name.contains('local');
+        if (isEnhanced && notNetwork) {
+          best = voice;
+          break;
+        }
+        if (notNetwork && (best['name'] ?? '').toLowerCase().contains('network')) {
+          best = voice;
+        }
+      }
+      if (best != null && best['name'] != null && best['locale'] != null) {
+        await _tts.setVoice({'name': best['name']!, 'locale': best['locale']!});
+      }
+    } catch (_) {}
+  }
+
+  Future<bool> speak(String text, {double rate = 0.46}) async {
     final clean = text.trim();
-    if (clean.isEmpty) return;
-    if (!await _ensureTts()) return;
+    if (clean.isEmpty) return false;
+    if (!await _ensureTts()) return false;
     try {
       await _tts.stop();
-      await _tts.setSpeechRate(rate);
-      await _tts.speak(clean);
-    } catch (_) {}
+      if (_resolvedLanguage != null) {
+        await _tts.setLanguage(_resolvedLanguage!);
+      }
+      await _tts.setSpeechRate(rate.clamp(0.2, 0.8));
+      await _tts.setVolume(1.0);
+      await _tts.setPitch(1.0);
+      final result = await _tts.speak(clean);
+      if (result is int) return result == 1;
+      return true;
+    } catch (e) {
+      debugPrint('TTS speak failed: $e');
+      return false;
+    }
   }
 
   Future<void> stopSpeaking() async {
@@ -69,15 +187,26 @@ class PronunciationService {
   }) async {
     final url = audioUrl?.trim();
     if (url != null && url.isNotEmpty) {
+      final player = AudioPlayer();
       try {
-        final player = AudioPlayer();
-        player.onPlayerComplete.first.then((_) => player.dispose());
+        await player.setVolume(1.0);
+        final completer = Completer<void>();
+        final sub = player.onPlayerComplete.listen((_) {
+          if (!completer.isCompleted) completer.complete();
+        });
         await player.play(UrlSource(url));
+        await completer.future.timeout(const Duration(seconds: 8), onTimeout: () {});
+        await sub.cancel();
+        await player.dispose();
         return true;
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('Audio playback failed, falling back to TTS: $e');
+        try {
+          await player.dispose();
+        } catch (_) {}
+      }
     }
-    await speak(fallbackText);
-    return true;
+    return speak(fallbackText);
   }
 
   Future<bool> initializeSpeech() async {

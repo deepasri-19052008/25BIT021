@@ -1,83 +1,81 @@
-# Wordiva
+# Wordiva — English Vocabulary and Communication Learning App
 
-Wordiva is an offline-first Flutter application for learning everyday English words and using them confidently in real conversations. It combines a daily-word dashboard, dictionary search, topic-based 8-question quizzes, guided communication practice, and saved-word review in a responsive Material 3 interface for mobile and desktop.
+## 1. Name of the App
 
-## Features
+**Wordiva** – English Vocabulary and Communication Learning App
 
-- **Dashboard**: daily featured word, learning streak and progress counters, topic shortcuts, quick word lookup, and profile sign-out.
-- **Dictionary search**: live lookup via the Free Dictionary API with automatic fallback to a bundled offline dictionary; shows pronunciation, audio playback (when available), definitions, examples, synonyms/antonyms, and tap-to-follow related words.
-- **Offline-first data**: sharded local dictionary under `assets/data/dict/`, curated vocabulary, recent searches, favourites, cached entries, and profile state persisted with `shared_preferences`.
-- **Learn & quizzes**: 8 topic collections plus a Mixed Challenge; each quiz presents 8 questions with immediate scoring, progress indicators, and an answer review screen.
-- **Communication practice**: interactive scenario prompts with model phrases and self-paced practice completion tracking.
-- **Saved words**: revisit favourites and recent lookups, toggle favourites, and clear history.
-- **Local accounts**: responsive login/sign-up/guest flow with password-strength feedback and profile persistence on device. Accounts are local to the browser/device and are not backed by a remote authentication service.
-- **Theming**: Material 3 light and dark themes with a persisted theme preference; responsive layouts adapt to phone, tablet, and desktop widths.
+## 2. Description
 
-## Project layout
+Wordiva is an English learning app that helps users improve their vocabulary, pronunciation, and communication skills. Users can search for any English word, read simple meanings and example sentences, listen to pronunciation audio, save favourite words, and practise what they have learned through topic-based quizzes and communication exercises.
 
-```text
-Source-Code/
-  assets/
-    icon/               # Wordiva logo and app icon
-    data/dict/          # Sharded offline dictionary JSON + NOTICE.txt
-  lib/
-    main.dart           # Bootstrap, auth gating, 5-tab navigation, theme
-    data/               # Local stores, offline dictionary, quiz bank, topics, scenarios
-    models/             # WordEntry, UserProfile
-    screens/            # Home, Search, Learn, Practice, Saved, and auth/
-    services/           # DictionaryService (API + cache + offline fallback)
-    widgets/            # WordivaBrandMark, WordDetailCard
-  test/                 # Widget and unit tests
+## 3. End Users
+
+- Students
+- English beginners
+- Job seekers
+- Interview candidates
+- Working professionals
+
+## 4. Outcome
+
+By using Wordiva regularly, learners will:
+
+- Improve their English vocabulary
+- Learn new words with meanings, examples, and pronunciation
+- Develop communication skills through guided practice
+- Build confidence through quizzes and repeated practice
+- Revisit saved and recently searched words anytime, even offline
+
+## 5. Technical Flow
+
+```mermaid
+flowchart LR
+    A["Login / Signup<br/>(Local on-device accounts)"] --> B["Home Dashboard"]
+    B --> C["Dictionary API Search"]
+    C --> D["Display Word Details<br/>Meanings, Pronunciation, Examples"]
+    D --> E["Vocabulary Learning"]
+    E --> F["Quiz"]
+    F --> G["Communication Practice"]
+    G --> H["Favourites"]
+    H --> I[("Local Storage<br/>Saved words, history, offline dictionary")]
+    I -.-> B
+    I -.-> H
 ```
 
-## Requirements
+**Flow summary:** Login/Signup → Home Dashboard → Dictionary API Search → Display Word Details → Vocabulary Learning → Quiz → Communication Practice → Favourites → Local Storage.
 
-- Flutter `3.50.3` / Dart `3.14.3` (or a compatible recent 3.x SDK)
-- Dependencies: `material_ui`, `http`, `shared_preferences`, `audioplayers`
+Saved words, recent searches, and cached word details are stored locally on the device so learners can revisit them even when offline.
 
-## Getting started
+## Technologies
 
-Run all Flutter commands from `Source-Code/`:
+| Technology | Use in Wordiva |
+|---|---|
+| **Flutter** | Cross-platform UI for Android, Web, and desktop |
+| **Dart** | Application programming language |
+| **Material 3** | Modern responsive theme with light and dark mode, navigation bar, and cards |
+| **Dictionary API** | Fetches word definitions, phonetics, audio, examples, synonyms, and antonyms (`api.dictionaryapi.dev`) |
+| **Firebase Authentication** | Not implemented in the current build; Login/Signup uses local on-device accounts with guest access |
+| **Hive / SQLite** | Not used in the current build; local persistence uses `shared_preferences` plus bundled offline dictionary shards under `assets/data/dict/` |
+
+The app also uses `http` for API requests and `audioplayers` for pronunciation playback.
+
+## Getting Started
 
 ```powershell
-cd Source-Code
+cd "test application\Source-Code"
 flutter pub get
+flutter run
+```
+
+To run in Chrome:
+
+```powershell
 flutter run -d chrome --web-port=8080
 ```
 
-Other useful commands:
-
-```powershell
-flutter run                        # Connected Android device or emulator
-flutter analyze                    # Static analysis
-flutter test                       # Unit and widget tests
-flutter build apk --release
-flutter build appbundle --release
-```
-
-## Offline dictionary
-
-`DictionaryService` first checks the local cache and bundled dictionary shards, then queries:
-
-```text
-https://api.dictionaryapi.dev/api/v2/entries/en/<word>
-```
-
-Successful API responses are cached on device. When offline, Wordiva falls back to cached entries and the bundled `assets/data/dict/` shards; unknown words produce a distinct "not found" state rather than being reported as a network error. Dictionary attribution is included in `assets/data/dict/NOTICE.txt`.
-
-## Branding assets
-
-The Wordiva logo and app icon are bundled at `assets/icon/logo.png.png` and `assets/icon/app_icon.png` and mirrored under `web/` and `android/app/src/main/res/mipmap-*/` for web and Android launchers. Shared branding widgets live in `lib/widgets/wordiva_brand.dart`.
-
-## Verification
+To verify the project:
 
 ```powershell
 flutter analyze
 flutter test
 ```
-
-Tests cover API/cache/offline lookup behaviour, `WordEntry` parsing and serialization, and end-to-end widget flows including home quick search, synonym navigation, search clearing, and app-bar search.
-
-## Workflow notes
-
-Repository-level rules and checkpoint procedures live in the parent folder's `PROMPT.md` and `setup/AGENTS.md`. Do not commit `android/local.properties` or any secrets, and do not commit without explicit approval.

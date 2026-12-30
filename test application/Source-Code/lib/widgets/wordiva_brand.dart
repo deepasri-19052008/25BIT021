@@ -17,15 +17,19 @@ class WordivaLogo extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primary,
-        borderRadius: BorderRadius.circular(size * 0.28),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF121F45), Color(0xFF3B4EC9), Color(0xFF7A5AF8)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(size * 0.3),
       ),
       child: Text(
         'W',
         style: TextStyle(
-          color: Theme.of(context).colorScheme.onPrimary,
+          color: Colors.white,
           fontWeight: FontWeight.w800,
-          fontSize: size * 0.55,
+          fontSize: size * 0.52,
         ),
       ),
     ),
@@ -71,9 +75,9 @@ class WordivaBrandMark extends StatelessWidget {
     final style =
         textStyle ??
         TextStyle(
-          fontSize: 20,
+          fontSize: 21,
           fontWeight: FontWeight.w800,
-          letterSpacing: -0.3,
+          letterSpacing: -0.4,
           color: onDark ? Colors.white : theme.colorScheme.onSurface,
         );
     return FittedBox(
@@ -83,12 +87,20 @@ class WordivaBrandMark extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            padding: const EdgeInsets.all(4),
+            padding: const EdgeInsets.all(5),
             decoration: BoxDecoration(
-              color: onDark
-                  ? Colors.white
-                  : theme.colorScheme.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(logoSize * 0.3),
+              color: onDark ? Colors.white.withValues(alpha: 0.96) : theme.colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(logoSize * 0.34),
+              border: Border.all(
+                color: onDark ? Colors.white.withValues(alpha: 0.25) : theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: (onDark ? Colors.black : theme.colorScheme.primary).withValues(alpha: 0.10),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                ),
+              ],
             ),
             child: WordivaLogo(size: logoSize),
           ),

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/interview_prep.dart';
 import '../../data/learning_progress.dart';
 import '../../services/pronunciation_service.dart';
+import '../../widgets/wordiva_ui.dart';
 
 class SpeakingScreen extends StatefulWidget {
   const SpeakingScreen({
@@ -215,8 +216,11 @@ class _SpeakingScreenState extends State<SpeakingScreen> {
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: scheme.primaryContainer.withValues(alpha: 0.55),
+                    gradient: WordivaGradients.softTint(scheme),
                     borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: scheme.primary.withValues(alpha: 0.16),
+                    ),
                   ),
                   child: Text(
                     prompt.text,
@@ -300,20 +304,23 @@ class _SpeakingScreenState extends State<SpeakingScreen> {
                     width: 88,
                     height: 88,
                     decoration: BoxDecoration(
-                      color: _listening ? scheme.error : scheme.primary,
+                      gradient: _listening ? null : WordivaGradients.hero,
+                      color: _listening ? scheme.error : null,
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: (_listening ? scheme.error : scheme.primary)
-                              .withValues(alpha: 0.3),
-                          blurRadius: 22,
+                          color: (_listening
+                                  ? scheme.error
+                                  : WordivaPalette.indigo)
+                              .withValues(alpha: 0.34),
+                          blurRadius: 24,
                           offset: const Offset(0, 8),
                         ),
                       ],
                     ),
                     child: Icon(
-                      _listening ? Icons.stop : Icons.mic,
-                      color: scheme.onPrimary,
+                      _listening ? Icons.stop_rounded : Icons.mic_rounded,
+                      color: Colors.white,
                       size: 34,
                     ),
                   ),

@@ -7,6 +7,7 @@ import '../../data/game_bank.dart';
 import '../../data/learning_progress.dart';
 import '../../models/word_entry.dart';
 import '../../services/pronunciation_service.dart';
+import '../../widgets/wordiva_ui.dart';
 
 class FillBlanksScreen extends StatefulWidget {
   const FillBlanksScreen({
@@ -564,44 +565,20 @@ class _ResultsView extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
       children: [
-        Card(
-          margin: EdgeInsets.zero,
-          color: scheme.primaryContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              children: [
-                Icon(Icons.edit_note, size: 42,
-                    color: scheme.onPrimaryContainer),
-                const SizedBox(height: 8),
-                Text(
-                  percent >= 75
-                      ? 'Excellent recall!'
-                      : 'Nice effort — keep going!',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: scheme.onPrimaryContainer,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '$score of $total sentences completed ($percent%)',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: scheme.onPrimaryContainer,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(99),
-                  child: LinearProgressIndicator(
-                    value: total == 0 ? 0 : score / total,
-                    minHeight: 9,
-                    backgroundColor:
-                        scheme.onPrimaryContainer.withValues(alpha: 0.2),
-                    color: scheme.primary,
-                  ),
-                ),
-              ],
+        WordivaHeroBanner(
+          eyebrow: 'FILL IN THE BLANKS',
+          icon: Icons.edit_note_rounded,
+          title: percent >= 75
+              ? 'Excellent recall!'
+              : 'Nice effort — keep going!',
+          subtitle: '$score of $total sentences completed ($percent%)',
+          bottom: ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: total == 0 ? 0 : score / total,
+              minHeight: 9,
+              backgroundColor: Colors.white.withValues(alpha: 0.22),
+              color: Colors.white,
             ),
           ),
         ),

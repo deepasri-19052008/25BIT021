@@ -1,8 +1,10 @@
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/conversation_scenarios.dart';
 import '../data/learning_progress.dart';
 import '../services/pronunciation_service.dart';
+import '../widgets/wordiva_ui.dart';
 import 'practice/interview_screen.dart';
 import 'practice/speaking_screen.dart';
 
@@ -72,6 +74,7 @@ class _PracticeScreenState extends State<PracticeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     final scenario = _scenario;
     Widget conversation;
     if (scenario == null) {
@@ -99,31 +102,67 @@ class _PracticeScreenState extends State<PracticeScreen> {
     }
     return DefaultTabController(
       length: 3,
-      child: Column(
-        children: [
-          const TabBar(
-            tabs: [
-              Tab(text: 'Conversations', icon: Icon(Icons.forum_outlined)),
-              Tab(text: 'Speaking', icon: Icon(Icons.mic_none)),
-              Tab(text: 'Interview', icon: Icon(Icons.business_center_outlined)),
-            ],
-          ),
-          Expanded(
-            child: TabBarView(
-              children: [
-                conversation,
-                SpeakingScreen(
-                  progress: widget.progress,
-                  onSearch: widget.onSearch,
+      child: WordivaScaffoldBackdrop(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: scheme.outlineVariant.withValues(alpha: 0.5),
+                  ),
                 ),
-                InterviewScreen(
-                  progress: widget.progress,
-                  onSearch: widget.onSearch,
+                child: TabBar(
+                  dividerColor: Colors.transparent,
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  indicator: BoxDecoration(
+                    gradient: WordivaGradients.cardAccent,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  labelColor: Colors.white,
+                  unselectedLabelColor: scheme.onSurfaceVariant,
+                  labelStyle: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                  ),
+                  tabs: const [
+                    Tab(
+                      text: 'Conversations',
+                      icon: Icon(Icons.forum_outlined, size: 18),
+                    ),
+                    Tab(
+                      text: 'Speaking',
+                      icon: Icon(Icons.mic_none_rounded, size: 18),
+                    ),
+                    Tab(
+                      text: 'Interview',
+                      icon: Icon(Icons.business_center_outlined, size: 18),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
-          ),
-        ],
+            Expanded(
+              child: TabBarView(
+                children: [
+                  conversation,
+                  SpeakingScreen(
+                    progress: widget.progress,
+                    onSearch: widget.onSearch,
+                  ),
+                  InterviewScreen(
+                    progress: widget.progress,
+                    onSearch: widget.onSearch,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -141,96 +180,80 @@ class _ScenarioList extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
       children: [
-        Text('Communication practice', style: theme.textTheme.headlineSmall),
-        const SizedBox(height: 5),
-        Text(
-          'Choose a real-life situation and practise natural replies.',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: scheme.onSurfaceVariant,
-          ),
-        ),
+        const WordivaHeroBanner(
+          eyebrow: 'COMMUNICATION PRACTICE',
+          icon: Icons.forum_rounded,
+          title: 'Everyday conversations',
+          subtitle:
+              'Choose a real-life situation, pick the most natural reply, and learn why it works.',
+        ).animate().fade(duration: 280.ms).slideY(begin: 0.04, end: 0),
         const SizedBox(height: 18),
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            color: scheme.primaryContainer,
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.lightbulb_outlined,
-                  color: scheme.onPrimaryContainer),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Pick the most natural response at each turn, then read the tip to learn why it works.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onPrimaryContainer,
+        for (var index = 0; index < conversationScenarios.length; index++) ...[
+          Builder(
+            builder: (context) {
+              final scenario = conversationScenarios[index];
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: WordivaElevatedCard(
+                  onTap: () => onStart(scenario),
+                  padding: const EdgeInsets.all(16),
+                  radius: 20,
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 50,
+                        height: 50,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          gradient: WordivaGradients.softTint(scheme),
+                          borderRadius: BorderRadius.circular(15),
+                        ),
+                        child: Text(
+                          scenario.icon,
+                          style: const TextStyle(fontSize: 24),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              scenario.title,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              scenario.subtitle,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            WordivaPillBadge(
+                              label: '${scenario.turns.length} turns',
+                              icon: Icons.chat_bubble_outline_rounded,
+                              backgroundColor: scheme.primaryContainer,
+                              foregroundColor: scheme.onPrimaryContainer,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        size: 16,
+                        color: scheme.primary,
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-        for (final scenario in conversationScenarios) ...[
-          Card(
-            margin: const EdgeInsets.only(bottom: 10),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => onStart(scenario),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: scheme.secondaryContainer,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Text(
-                        scenario.icon,
-                        style: const TextStyle(fontSize: 24),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            scenario.title,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            scenario.subtitle,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: scheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            '${scenario.turns.length} turns',
-                            style: theme.textTheme.labelSmall?.copyWith(
-                              color: scheme.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.arrow_forward_ios, size: 16,
-                        color: scheme.onSurfaceVariant),
-                  ],
-                ),
-              ),
-            ),
+              )
+                  .animate(delay: (index * 40).ms)
+                  .fade()
+                  .slideY(begin: 0.04, end: 0);
+            },
           ),
         ],
       ],
@@ -268,51 +291,62 @@ class _ConversationView extends StatelessWidget {
     final lastTurn = turnIndex == scenario.turns.length - 1;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
       children: [
-        Row(
-          children: [
-            IconButton(
-              tooltip: 'All scenarios',
-              onPressed: onExit,
-              icon: const Icon(Icons.arrow_back),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+        WordivaElevatedCard(
+          padding: const EdgeInsets.all(14),
+          radius: 20,
+          child: Column(
+            children: [
+              Row(
                 children: [
-                  Text(
-                    scenario.title,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
+                  IconButton.filledTonal(
+                    tooltip: 'All scenarios',
+                    onPressed: onExit,
+                    icon: const Icon(Icons.arrow_back_rounded, size: 20),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          scenario.title,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          'Turn ${turnIndex + 1} of ${scenario.turns.length}',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  Text(
-                    'Turn ${turnIndex + 1} of ${scenario.turns.length}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                  WordivaPillBadge(
+                    label:
+                        '${results.where((r) => r).length}/${scenario.turns.length} natural',
+                    backgroundColor: scheme.primaryContainer,
+                    foregroundColor: scheme.onPrimaryContainer,
                   ),
                 ],
               ),
-            ),
-            Text(
-              '${results.where((r) => r).length}/${scenario.turns.length}',
-              style: theme.textTheme.titleMedium?.copyWith(
-                color: scheme.primary,
-                fontWeight: FontWeight.w800,
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(99),
+                child: LinearProgressIndicator(
+                  value: (turnIndex + 1) / scenario.turns.length,
+                  minHeight: 7,
+                  backgroundColor: scheme.surfaceContainerHighest,
+                  color: scheme.secondary,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-        const SizedBox(height: 16),
-        LinearProgressIndicator(
-          value: (turnIndex + 1) / scenario.turns.length,
-          minHeight: 6,
-          borderRadius: BorderRadius.circular(99),
-        ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 18),
         for (var i = 0; i < turnIndex; i++) ...[
           _ChatBubble(
             speaker: scenario.turns[i].speaker,
@@ -327,26 +361,39 @@ class _ConversationView extends StatelessWidget {
                   .text,
               isUser: true,
             ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
         ],
         _ChatBubble(
           speaker: turn.speaker,
           text: turn.line,
           isUser: false,
-        ),
+        ).animate().fade(duration: 220.ms).slideX(begin: -0.03, end: 0),
         const SizedBox(height: 10),
         Container(
-          padding: const EdgeInsets.all(13),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: scheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(14),
+            gradient: WordivaGradients.softTint(scheme),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: scheme.primary.withValues(alpha: 0.18)),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline,
-                  size: 18, color: scheme.onSecondaryContainer),
-              const SizedBox(width: 9),
+              Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: scheme.primary,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  Icons.auto_awesome,
+                  size: 17,
+                  color: scheme.onPrimary,
+                ),
+              ),
+              const SizedBox(width: 11),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -357,17 +404,19 @@ class _ConversationView extends StatelessWidget {
                           child: Text(
                             'Key phrase: ${turn.keyPhrase}',
                             style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: scheme.onSecondaryContainer,
+                              fontWeight: FontWeight.w800,
+                              color: scheme.onPrimaryContainer,
                             ),
                           ),
                         ),
                         IconButton(
                           tooltip: 'Listen to phrase',
                           visualDensity: VisualDensity.compact,
-                          icon: Icon(Icons.volume_up_outlined,
-                              size: 18,
-                              color: scheme.onSecondaryContainer),
+                          icon: Icon(
+                            Icons.volume_up_outlined,
+                            size: 18,
+                            color: scheme.primary,
+                          ),
                           onPressed: () => PronunciationService.instance
                               .speak(turn.keyPhrase),
                         ),
@@ -375,18 +424,20 @@ class _ConversationView extends StatelessWidget {
                           IconButton(
                             tooltip: 'Look up phrase',
                             visualDensity: VisualDensity.compact,
-                            icon: Icon(Icons.search,
-                                size: 18,
-                                color: scheme.onSecondaryContainer),
+                            icon: Icon(
+                              Icons.search_rounded,
+                              size: 18,
+                              color: scheme.primary,
+                            ),
                             onPressed: () => onSearch!(turn.keyPhrase),
                           ),
                       ],
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
                       turn.tip,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSecondaryContainer,
+                        color: scheme.onPrimaryContainer,
                       ),
                     ),
                   ],
@@ -396,8 +447,12 @@ class _ConversationView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
-        Text('Choose the most natural reply',
-            style: theme.textTheme.titleMedium),
+        Text(
+          'Choose the most natural reply',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
         const SizedBox(height: 10),
         for (var i = 0; i < turn.replies.length; i++) ...[
           _ReplyOption(
@@ -413,20 +468,28 @@ class _ConversationView extends StatelessWidget {
         if (reply != null) ...[
           const SizedBox(height: 4),
           Container(
-            padding: const EdgeInsets.all(14),
+            padding: const EdgeInsets.all(15),
             decoration: BoxDecoration(
               color: reply.isNatural
-                  ? scheme.primaryContainer
+                  ? WordivaPalette.successContainer(context)
                   : scheme.errorContainer,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(
+                color: (reply.isNatural
+                        ? WordivaPalette.successAccent(context)
+                        : scheme.error)
+                    .withValues(alpha: 0.35),
+              ),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
-                  reply.isNatural ? Icons.check_circle : Icons.tips_and_updates,
+                  reply.isNatural
+                      ? Icons.check_circle_rounded
+                      : Icons.tips_and_updates_rounded,
                   color: reply.isNatural
-                      ? scheme.onPrimaryContainer
+                      ? WordivaPalette.onSuccessContainer(context)
                       : scheme.onErrorContainer,
                 ),
                 const SizedBox(width: 10),
@@ -434,19 +497,22 @@ class _ConversationView extends StatelessWidget {
                   child: Text(
                     reply.feedback,
                     style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
                       color: reply.isNatural
-                          ? scheme.onPrimaryContainer
+                          ? WordivaPalette.onSuccessContainer(context)
                           : scheme.onErrorContainer,
                     ),
                   ),
                 ),
               ],
             ),
-          ),
+          ).animate().fade(duration: 220.ms),
           const SizedBox(height: 18),
           FilledButton.icon(
             onPressed: onContinue,
-            icon: Icon(lastTurn ? Icons.flag : Icons.arrow_forward),
+            icon: Icon(
+              lastTurn ? Icons.flag_rounded : Icons.arrow_forward_rounded,
+            ),
             label: Text(lastTurn ? 'Finish practice' : 'Continue'),
           ),
         ],
@@ -476,15 +542,30 @@ class _ChatBubble extends StatelessWidget {
           maxWidth: MediaQuery.sizeOf(context).width * 0.82,
         ),
         margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         decoration: BoxDecoration(
-          color: isUser ? scheme.primary : scheme.surfaceContainerLow,
+          gradient: isUser ? WordivaGradients.cardAccent : null,
+          color: isUser ? null : scheme.surfaceContainerLow,
+          border: isUser
+              ? null
+              : Border.all(
+                  color: scheme.outlineVariant.withValues(alpha: 0.55),
+                ),
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(isUser ? 16 : 4),
-            bottomRight: Radius.circular(isUser ? 4 : 16),
+            topLeft: const Radius.circular(18),
+            topRight: const Radius.circular(18),
+            bottomLeft: Radius.circular(isUser ? 18 : 4),
+            bottomRight: Radius.circular(isUser ? 4 : 18),
           ),
+          boxShadow: Theme.of(context).brightness == Brightness.dark
+              ? null
+              : [
+                  BoxShadow(
+                    color: WordivaPalette.deepNavy.withValues(alpha: 0.05),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -493,32 +574,31 @@ class _ChatBubble extends StatelessWidget {
               speaker,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
                 color: isUser
-                    ? scheme.onPrimary.withValues(alpha: 0.85)
+                    ? Colors.white.withValues(alpha: 0.85)
                     : scheme.primary,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w800,
               ),
             ),
-            const SizedBox(height: 3),
+            const SizedBox(height: 4),
             Text(
               text,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: isUser ? scheme.onPrimary : scheme.onSurface,
+                color: isUser ? Colors.white : scheme.onSurface,
               ),
             ),
             const SizedBox(height: 4),
             Align(
               alignment: Alignment.centerRight,
               child: InkWell(
-                onTap: () =>
-                    PronunciationService.instance.speak(text),
+                onTap: () => PronunciationService.instance.speak(text),
                 borderRadius: BorderRadius.circular(8),
                 child: Padding(
-                  padding: const EdgeInsets.all(3),
+                  padding: const EdgeInsets.all(4),
                   child: Icon(
                     Icons.volume_up_outlined,
                     size: 16,
                     color: isUser
-                        ? scheme.onPrimary.withValues(alpha: 0.85)
+                        ? Colors.white.withValues(alpha: 0.88)
                         : scheme.primary,
                   ),
                 ),
@@ -551,49 +631,62 @@ class _ReplyOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final successColor = WordivaPalette.successAccent(context);
     final color = !showResult
         ? scheme.surfaceContainerLow
         : selected && isNatural
-        ? scheme.primaryContainer
+        ? WordivaPalette.successContainer(context)
         : selected
         ? scheme.errorContainer
         : isNatural
-        ? scheme.primaryContainer.withValues(alpha: 0.45)
+        ? WordivaPalette.successContainer(context).withValues(alpha: 0.55)
         : scheme.surfaceContainerLow;
-    return Material(
+    final borderColor = !showResult
+        ? null
+        : isNatural
+        ? successColor
+        : selected
+        ? scheme.error
+        : null;
+    return WordivaElevatedCard(
+      onTap: onTap,
       color: color,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: scheme.surface,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(letter,
-                    style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: scheme.onSurface)),
+      borderColor: borderColor,
+      padding: const EdgeInsets.all(14),
+      radius: 18,
+      child: Row(
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: showResult && isNatural
+                  ? successColor
+                  : showResult && selected
+                  ? scheme.error
+                  : scheme.primaryContainer.withValues(alpha: 0.7),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: Text(
+              letter,
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: showResult && (isNatural || selected)
+                    ? Colors.white
+                    : scheme.onPrimaryContainer,
               ),
-              const SizedBox(width: 11),
-              Expanded(child: Text(text)),
-              if (showResult && (selected || isNatural))
-                Icon(
-                  isNatural ? Icons.check_circle : Icons.cancel,
-                  color: isNatural ? scheme.primary : scheme.error,
-                  size: 20,
-                ),
-            ],
+            ),
           ),
-        ),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text)),
+          if (showResult && (selected || isNatural))
+            Icon(
+              isNatural ? Icons.check_circle_rounded : Icons.cancel_rounded,
+              color: isNatural ? successColor : scheme.error,
+              size: 20,
+            ),
+        ],
       ),
     );
   }
@@ -620,69 +713,75 @@ class _CompletionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
+    final successColor = WordivaPalette.successAccent(context);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
       children: [
-        Card(
-          margin: EdgeInsets.zero,
-          color: scheme.primaryContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              children: [
-                Icon(Icons.chat_bubble_outline,
-                    size: 40, color: scheme.onPrimaryContainer),
-                const SizedBox(height: 8),
-                Text(
-                  'Conversation complete!',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: scheme.onPrimaryContainer,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '$score of ${scenario.turns.length} natural replies',
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    color: scheme.onPrimaryContainer,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
+        WordivaHeroBanner(
+          eyebrow: 'CONVERSATION COMPLETE',
+          icon: Icons.chat_bubble_outline_rounded,
+          title: '$score of ${scenario.turns.length} natural replies',
+          subtitle: scenario.title,
+          bottom: const WordivaPillBadge(
+            label: '+20 XP earned',
+            icon: Icons.bolt_rounded,
+            backgroundColor: Color(0x28FFFFFF),
+            foregroundColor: Colors.white,
+          ),
+        ).animate().fade(duration: 300.ms).slideY(begin: 0.04, end: 0),
+        const SizedBox(height: 20),
+        Text(
+          'Useful phrases',
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w800,
           ),
         ),
-        const SizedBox(height: 20),
-        Text('Useful phrases', style: theme.textTheme.titleLarge),
         const SizedBox(height: 10),
         for (var i = 0; i < scenario.turns.length; i++) ...[
-          Card(
-            margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              leading: Icon(
-                results[i] ? Icons.check_circle : Icons.info_outline,
-                color: results[i] ? scheme.primary : scheme.onSurfaceVariant,
-              ),
-              title: Text(scenario.turns[i].keyPhrase,
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text(scenario.turns[i].tip),
-              trailing: onSearch == null
-                  ? null
-                  : IconButton(
-                      tooltip: 'Look up phrase',
-                      onPressed: () => onSearch!(scenario.turns[i].keyPhrase),
-                      icon: const Icon(Icons.search, size: 19),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: WordivaElevatedCard(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              radius: 18,
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  results[i] ? Icons.check_circle_rounded : Icons.info_outline,
+                  color: results[i] ? successColor : scheme.primary,
+                ),
+                title: Text(
+                  scenario.turns[i].keyPhrase,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                subtitle: Text(scenario.turns[i].tip),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Listen',
+                      onPressed: () => PronunciationService.instance
+                          .speak(scenario.turns[i].keyPhrase),
+                      icon: const Icon(Icons.volume_up_outlined, size: 19),
                     ),
+                    if (onSearch != null)
+                      IconButton(
+                        tooltip: 'Look up phrase',
+                        onPressed: () => onSearch!(scenario.turns[i].keyPhrase),
+                        icon: const Icon(Icons.search_rounded, size: 19),
+                      ),
+                  ],
+                ),
+              ),
             ),
           ),
         ],
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: onExit,
-                icon: const Icon(Icons.list),
+                icon: const Icon(Icons.list_rounded),
                 label: const Text('Scenarios'),
               ),
             ),
@@ -690,7 +789,7 @@ class _CompletionCard extends StatelessWidget {
             Expanded(
               child: FilledButton.icon(
                 onPressed: onRetry,
-                icon: const Icon(Icons.refresh),
+                icon: const Icon(Icons.refresh_rounded),
                 label: const Text('Practise again'),
               ),
             ),

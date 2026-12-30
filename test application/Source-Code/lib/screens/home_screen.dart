@@ -11,6 +11,7 @@ import '../models/word_entry.dart';
 import '../services/dictionary_service.dart';
 import '../services/pronunciation_service.dart';
 import '../widgets/wordiva_brand.dart';
+import '../widgets/wordiva_ui.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -51,7 +52,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late final Future<WordEntry> _dailyWord;
+  late Future<WordEntry> _dailyWord;
   final TextEditingController _quickController = TextEditingController();
   bool _listening = false;
 
@@ -169,9 +170,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                   ),
                 ),
-                TextButton(
+                TextButton.icon(
                   onPressed: () => widget.onSearch(_dailyWordName()),
-                  child: const Text('Full entry'),
+                  icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                  label: const Text('Full entry'),
                 ),
               ],
             ),
@@ -188,11 +190,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   );
                 }
                 if (!snapshot.hasData) {
-                  return const Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(28),
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
+                  return const WordivaElevatedCard(
+                    padding: EdgeInsets.all(28),
+                    child: Center(child: CircularProgressIndicator()),
                   );
                 }
                 return _DailyWordHero(
@@ -202,10 +202,22 @@ class _HomeScreenState extends State<HomeScreen> {
                     await widget.store.toggleFavorite(snapshot.data!);
                     if (mounted) setState(() {});
                   },
-                  onListen: () => PronunciationService.instance.playPronunciation(
-                    audioUrl: snapshot.data!.audioUrl,
-                    fallbackText: snapshot.data!.word,
-                  ),
+                  onListen: () async {
+                    final ok = await PronunciationService.instance
+                        .playPronunciation(
+                      audioUrl: snapshot.data!.audioUrl,
+                      fallbackText: snapshot.data!.word,
+                    );
+                    if (!ok && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Pronunciation unavailable. Check volume or TTS settings.',
+                          ),
+                        ),
+                      );
+                    }
+                  },
                   onSpeak: () => widget.onOpenSpeaking?.call(),
                   onExplore: () => widget.onSearch(snapshot.data!.word),
                 );
@@ -285,15 +297,21 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 10),
             if (recent.isEmpty)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    'Your recent searches will show up here.',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: scheme.onSurfaceVariant,
+              WordivaElevatedCard(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    Icon(Icons.history_rounded, color: scheme.primary),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Your recent searches will show up here for offline review.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               )
             else
@@ -304,7 +322,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     .take(8)
                     .map(
                       (word) => ActionChip(
-                        avatar: const Icon(Icons.history, size: 16),
+                        avatar: Icon(
+                          Icons.history_rounded,
+                          size: 16,
+                          color: scheme.primary,
+                        ),
                         label: Text(word),
                         onPressed: () => widget.onSearch(word),
                       ),
@@ -319,32 +341,34 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         );
 
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
-          children: [
-            Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1120),
-                child: wide
-                    ? Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(flex: 58, child: mainColumn),
-                          const SizedBox(width: 24),
-                          Expanded(flex: 42, child: sideColumn),
-                        ],
-                      )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          mainColumn,
-                          const SizedBox(height: 26),
-                          sideColumn,
-                        ],
-                      ),
+        return WordivaScaffoldBackdrop(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+            children: [
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1120),
+                  child: wide
+                      ? Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(flex: 58, child: mainColumn),
+                            const SizedBox(width: 24),
+                            Expanded(flex: 42, child: sideColumn),
+                          ],
+                        )
+                      : Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            mainColumn,
+                            const SizedBox(height: 26),
+                            sideColumn,
+                          ],
+                        ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );
@@ -376,10 +400,17 @@ class _DashboardHeader extends StatelessWidget {
           padding: const EdgeInsets.all(6),
           decoration: BoxDecoration(
             color: scheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: scheme.outlineVariant.withValues(alpha: 0.5),
+              color: scheme.outlineVariant.withValues(alpha: 0.55),
             ),
+            boxShadow: [
+              BoxShadow(
+                color: WordivaPalette.indigo.withValues(alpha: 0.08),
+                blurRadius: 14,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
           child: WordivaAppIcon(size: wide ? 46 : 40, radius: 11),
         ),
@@ -400,7 +431,7 @@ class _DashboardHeader extends StatelessWidget {
               ),
               const SizedBox(height: 3),
               Text(
-                'A little better every day. Build your vocabulary.',
+                'Build your vocabulary. Find your voice.',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodyMedium?.copyWith(
@@ -410,31 +441,45 @@ class _DashboardHeader extends StatelessWidget {
             ],
           ),
         ),
-        Flexible(
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerRight,
-            child: ActionChip(
-              avatar: Icon(
-                Icons.local_fire_department,
-                size: 17,
-                color: scheme.onTertiaryContainer,
-              ),
-              label: Text(
-                '$streak day streak',
-                style: theme.textTheme.labelLarge?.copyWith(
-                  color: scheme.onTertiaryContainer,
-                  fontWeight: FontWeight.w700,
+        const SizedBox(width: 8),
+        InkWell(
+          onTap: onProgress,
+          borderRadius: BorderRadius.circular(99),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              gradient: WordivaGradients.cardAccent,
+              borderRadius: BorderRadius.circular(99),
+              boxShadow: [
+                BoxShadow(
+                  color: WordivaPalette.purple.withValues(alpha: 0.24),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
                 ),
-              ),
-              backgroundColor: scheme.tertiaryContainer,
-              side: BorderSide.none,
-              onPressed: onProgress,
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.local_fire_department_rounded,
+                  size: 16,
+                  color: Colors.white,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  '$streak day${streak == 1 ? '' : 's'}',
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
       ],
-    );
+    ).animate().fade(duration: 280.ms);
   }
 }
 
@@ -458,60 +503,74 @@ class _QuickSearchBar extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 6, 8, 6),
+      padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            scheme.primaryContainer,
-            scheme.secondaryContainer,
-          ],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: scheme.primary.withValues(alpha: 0.14),
+          color: scheme.primary.withValues(alpha: 0.22),
+          width: 1.2,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: WordivaPalette.indigo.withValues(alpha: 0.08),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
       child: Row(
         children: [
-          Icon(Icons.search, color: scheme.onPrimaryContainer),
+          Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: scheme.primaryContainer,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(Icons.search_rounded, color: scheme.primary, size: 20),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
               key: const ValueKey('home-search-input'),
               controller: controller,
               textInputAction: TextInputAction.search,
-              onSubmitted: (_) => onSubmit,
+              onSubmitted: (_) => onSubmit(),
               decoration: InputDecoration(
                 hintText: 'Look up any English word',
                 hintStyle: theme.textTheme.bodyLarge?.copyWith(
-                  color: scheme.onPrimaryContainer.withValues(alpha: 0.72),
+                  color: scheme.onSurfaceVariant.withValues(alpha: 0.78),
                 ),
                 border: InputBorder.none,
                 enabledBorder: InputBorder.none,
                 focusedBorder: InputBorder.none,
                 filled: false,
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
               ),
-              style: TextStyle(color: scheme.onPrimaryContainer),
             ),
           ),
           IconButton(
             tooltip: listening ? 'Stop voice search' : 'Voice search',
-            color: listening ? scheme.error : scheme.onPrimaryContainer,
+            color: listening ? scheme.error : scheme.primary,
             onPressed: onVoice,
-            icon: Icon(listening ? Icons.stop : Icons.mic_none),
+            icon: Icon(listening ? Icons.stop_rounded : Icons.mic_none_rounded),
           ),
           IconButton.filled(
             tooltip: 'Look up word',
+            style: IconButton.styleFrom(
+              backgroundColor: scheme.primary,
+              foregroundColor: scheme.onPrimary,
+            ),
             onPressed: onSubmit,
-            icon: const Icon(Icons.arrow_forward),
+            icon: const Icon(Icons.arrow_forward_rounded),
           ),
           IconButton(
             tooltip: 'Open dictionary',
             onPressed: onExplore,
-            color: scheme.onPrimaryContainer,
-            icon: const Icon(Icons.tune),
+            color: scheme.secondary,
+            icon: const Icon(Icons.tune_rounded),
           ),
         ],
       ),
@@ -539,163 +598,207 @@ class _DailyWordHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
     final definition = entry.meanings
         .where((m) => m.definitions.isNotEmpty)
         .map((m) => m.definitions.first.text)
         .firstOrNull;
+    final example = entry.meanings
+        .expand((m) => m.definitions)
+        .map((d) => d.example)
+        .whereType<String>()
+        .where((e) => e.trim().isNotEmpty)
+        .firstOrNull;
+
     return Container(
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [scheme.primary, scheme.tertiary],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -24,
-            top: -26,
-            child: _GlowCircle(
-              size: 150,
-              color: Colors.white.withValues(alpha: 0.10),
-            ),
-          ),
-          Positioned(
-            right: 26,
-            bottom: -40,
-            child: _GlowCircle(
-              size: 110,
-              color: Colors.black.withValues(alpha: 0.06),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Text(
-                        'TODAY’S PICK',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1,
-                        ),
-                      ),
-                    ),
-                    const Spacer(),
-                    IconButton(
-                      tooltip: isFavorite
-                          ? 'Remove from favourites'
-                          : 'Save favourite',
-                      color: Colors.white,
-                      onPressed: onFavorite,
-                      icon: Icon(
-                        isFavorite ? Icons.bookmark : Icons.bookmark_border,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  entry.word,
-                  style: theme.textTheme.displaySmall?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    if (entry.phonetic != null)
-                      Text(
-                        entry.phonetic!,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.9),
-                        ),
-                      ),
-                    for (final pos in entry.partsOfSpeech.take(2))
-                      Text(
-                        '· $pos',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.white.withValues(alpha: 0.85),
-                          fontStyle: FontStyle.italic,
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  definition ?? entry.effectiveSimpleExplanation,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.95),
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: scheme.primary,
-                      ),
-                      onPressed: onListen,
-                      icon: const Icon(Icons.volume_up_outlined, size: 18),
-                      label: const Text('Listen'),
-                    ),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        side: BorderSide(
-                          color: Colors.white.withValues(alpha: 0.55),
-                        ),
-                      ),
-                      onPressed: onExplore,
-                      icon: const Icon(Icons.menu_book_outlined, size: 18),
-                      label: const Text('Explore'),
-                    ),
-                    if (onSpeak != null)
-                      OutlinedButton.icon(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          side: BorderSide(
-                            color: Colors.white.withValues(alpha: 0.55),
-                          ),
-                        ),
-                        onPressed: onSpeak,
-                        icon: const Icon(Icons.mic_none, size: 18),
-                        label: const Text('Speak'),
-                      ),
-                  ],
-                ),
-              ],
-            ),
+        gradient: WordivaGradients.hero,
+        borderRadius: BorderRadius.circular(26),
+        boxShadow: [
+          BoxShadow(
+            color: WordivaPalette.indigo.withValues(alpha: 0.30),
+            blurRadius: 28,
+            offset: const Offset(0, 14),
           ),
         ],
       ),
-    ).animate().fade(duration: 350.ms).slideY(begin: 0.05, end: 0);
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(26),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -24,
+              top: -26,
+              child: _GlowCircle(
+                size: 165,
+                color: Colors.white.withValues(alpha: 0.10),
+              ),
+            ),
+            Positioned(
+              right: 26,
+              bottom: -44,
+              child: _GlowCircle(
+                size: 120,
+                color: const Color(0xFFB59DFF).withValues(alpha: 0.16),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(22),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const WordivaPillBadge(
+                        label: 'TODAY’S PICK',
+                        icon: Icons.auto_awesome,
+                        backgroundColor: Color(0x28FFFFFF),
+                        foregroundColor: Colors.white,
+                      ),
+                      const Spacer(),
+                      IconButton.filled(
+                        tooltip: isFavorite
+                            ? 'Remove from favourites'
+                            : 'Save favourite',
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.white.withValues(alpha: 0.16),
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: onFavorite,
+                        icon: Icon(
+                          isFavorite
+                              ? Icons.bookmark_rounded
+                              : Icons.bookmark_border_rounded,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    entry.word,
+                    style: theme.textTheme.displaySmall?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.6,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (entry.phonetic != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            entry.phonetic!,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      for (final pos in entry.partsOfSpeech.take(2))
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.35),
+                            ),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            pos,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: Colors.white.withValues(alpha: 0.92),
+                              fontStyle: FontStyle.italic,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    definition ?? entry.effectiveSimpleExplanation,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.96),
+                      height: 1.45,
+                    ),
+                  ),
+                  if (example != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      '“$example”',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.78),
+                        fontStyle: FontStyle.italic,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: WordivaPalette.deepNavy,
+                        ),
+                        onPressed: onListen,
+                        icon: const Icon(Icons.volume_up_rounded, size: 18),
+                        label: const Text('Listen'),
+                      ),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          backgroundColor: Colors.white.withValues(alpha: 0.10),
+                          side: BorderSide(
+                            color: Colors.white.withValues(alpha: 0.45),
+                          ),
+                        ),
+                        onPressed: onExplore,
+                        icon: const Icon(Icons.menu_book_outlined, size: 18),
+                        label: const Text('Explore'),
+                      ),
+                      if (onSpeak != null)
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            backgroundColor:
+                                Colors.white.withValues(alpha: 0.10),
+                            side: BorderSide(
+                              color: Colors.white.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          onPressed: onSpeak,
+                          icon: const Icon(Icons.mic_none_rounded, size: 18),
+                          label: const Text('Speak'),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ).animate().fade(duration: 340.ms).slideY(begin: 0.04, end: 0);
   }
 }
 
@@ -726,15 +829,14 @@ class _DailyGoalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Material(
-      color: scheme.secondaryContainer,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
+    return WordivaElevatedCard(
+      onTap: onTap,
+      padding: const EdgeInsets.all(16),
+      borderColor: scheme.primary.withValues(alpha: 0.22),
+      child: Row(
+        children: [
+          Stack(
+            alignment: Alignment.center,
             children: [
               SizedBox(
                 width: 56,
@@ -742,49 +844,54 @@ class _DailyGoalCard extends StatelessWidget {
                 child: CircularProgressIndicator(
                   value: progress.dailyGoalProgress,
                   strokeWidth: 6,
-                  backgroundColor:
-                      scheme.onSecondaryContainer.withValues(alpha: 0.18),
+                  strokeCap: StrokeCap.round,
+                  backgroundColor: scheme.primaryContainer,
+                  color: scheme.secondary,
+                ),
+              ),
+              Text(
+                '${(progress.dailyGoalProgress * 100).round()}%',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
                   color: scheme.primary,
                 ),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Daily goal',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: scheme.onSecondaryContainer,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${progress.todayLookups} / ${progress.dailyGoal} words today',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: scheme.onSecondaryContainer,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      'Level ${progress.level} · ${progress.xp} XP',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSecondaryContainer
-                            .withValues(alpha: 0.85),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right,
-                  color: scheme.onSecondaryContainer),
             ],
           ),
-        ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'DAILY GOAL',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: scheme.primary,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '${progress.todayLookups} / ${progress.dailyGoal} words today',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Level ${progress.level} · ${progress.xp} XP',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right_rounded, color: scheme.primary),
+        ],
       ),
-    );
+    ).animate().fade(duration: 300.ms);
   }
 }
 
@@ -810,12 +917,42 @@ class _ActionGrid extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final actions = [
-      ('Quiz', Icons.quiz_outlined, scheme.primary, onQuiz),
-      ('Blanks', Icons.edit_note_outlined, scheme.tertiary, onBlanks),
-      ('Match', Icons.view_agenda_outlined, scheme.secondary, onMatch),
-      ('Speak', Icons.mic_none, scheme.error, onSpeaking),
-      ('Interview', Icons.business_center_outlined, scheme.primary, onInterview),
-      ('Progress', Icons.insights_outlined, scheme.tertiary, onProgress),
+      ('Quiz', '8-question check', Icons.quiz_rounded, scheme.primary, onQuiz),
+      (
+        'Blanks',
+        'Context sentences',
+        Icons.edit_note_rounded,
+        scheme.secondary,
+        onBlanks,
+      ),
+      (
+        'Match',
+        'Pairs & meanings',
+        Icons.view_agenda_rounded,
+        scheme.tertiary,
+        onMatch,
+      ),
+      (
+        'Speak',
+        'Voice fluency',
+        Icons.mic_rounded,
+        WordivaPalette.purple,
+        onSpeaking,
+      ),
+      (
+        'Interview',
+        'STAR coaching',
+        Icons.business_center_rounded,
+        WordivaPalette.indigo,
+        onInterview,
+      ),
+      (
+        'Progress',
+        'Streaks & XP',
+        Icons.insights_rounded,
+        scheme.primary,
+        onProgress,
+      ),
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -828,47 +965,71 @@ class _ActionGrid extends StatelessWidget {
             mainAxisSpacing: 10,
             crossAxisSpacing: 10,
             childAspectRatio: crossAxisCount == 3
-                ? 1.55
-                : (constraints.maxWidth < 360 ? 1.2 : 1.45),
+                ? 1.48
+                : (constraints.maxWidth < 360 ? 1.18 : 1.42),
           ),
           itemCount: actions.length,
           itemBuilder: (context, index) {
             final action = actions[index];
-            return Card(
-              margin: EdgeInsets.zero,
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: action.$4,
-                child: Padding(
-                  padding: const EdgeInsets.all(13),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            return WordivaElevatedCard(
+              onTap: action.$5,
+              padding: const EdgeInsets.all(14),
+              radius: 20,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Container(
-                        width: 34,
-                        height: 34,
+                        width: 36,
+                        height: 36,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: action.$3.withValues(alpha: 0.14),
+                          color: action.$4.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(11),
                         ),
-                        child: Icon(action.$2, size: 19, color: action.$3),
+                        child: Icon(action.$3, size: 19, color: action.$4),
                       ),
+                      Icon(
+                        Icons.arrow_outward_rounded,
+                        size: 16,
+                        color: scheme.onSurfaceVariant.withValues(alpha: 0.65),
+                      ),
+                    ],
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
                         action.$1,
-                        style: theme.textTheme.labelLarge?.copyWith(
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
                           fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        action.$2,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                          fontSize: 11.5,
                         ),
                       ),
                     ],
                   ),
-                ),
+                ],
               ),
             )
-                .animate(delay: (index * 40).ms)
+                .animate(delay: (index * 35).ms)
                 .fade()
-                .scale(begin: const Offset(0.96, 0.96), end: const Offset(1, 1));
+                .scale(
+                  begin: const Offset(0.96, 0.96),
+                  end: const Offset(1, 1),
+                );
           },
         );
       },
@@ -892,30 +1053,16 @@ class _StatsGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final items = [
-      (
-        'Words explored',
-        '$explored',
-        Icons.menu_book_outlined,
-        theme.colorScheme.primary,
-      ),
-      (
-        'Saved words',
-        '$saved',
-        Icons.bookmarks_outlined,
-        theme.colorScheme.tertiary,
-      ),
-      (
-        'Best quiz',
-        '$bestQuiz%',
-        Icons.quiz_outlined,
-        theme.colorScheme.secondary,
-      ),
+      ('Words explored', '$explored', Icons.menu_book_rounded, scheme.primary),
+      ('Saved words', '$saved', Icons.bookmarks_rounded, scheme.secondary),
+      ('Best quiz', '$bestQuiz%', Icons.quiz_rounded, scheme.tertiary),
       (
         'Day streak',
         '$streak',
-        Icons.local_fire_department_outlined,
-        theme.colorScheme.error,
+        Icons.local_fire_department_rounded,
+        WordivaPalette.purple,
       ),
     ];
     return LayoutBuilder(
@@ -935,41 +1082,48 @@ class _StatsGrid extends StatelessWidget {
           itemCount: items.length,
           itemBuilder: (context, index) {
             final item = items[index];
-            return Card(
-              margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(13),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Icon(item.$3, size: 20, color: item.$4),
-                    Flexible(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.$2,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          Text(
-                            item.$1,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
+            return WordivaElevatedCard(
+              padding: const EdgeInsets.all(14),
+              radius: 20,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: item.$4.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                  ],
-                ),
+                    child: Icon(item.$3, size: 17, color: item.$4),
+                  ),
+                  Flexible(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.$2,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          item.$1,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             );
           },
@@ -995,44 +1149,40 @@ class _TopicShortcuts extends StatelessWidget {
       children: topics
           .map(
             (topic) => SizedBox(
-              width: 150,
-              child: Card(
-                margin: EdgeInsets.zero,
-                clipBehavior: Clip.antiAlias,
-                child: InkWell(
-                  onTap: onTap,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 34,
-                          height: 34,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: scheme.secondaryContainer,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: Text(
-                            topic.icon,
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              color: scheme.onSecondaryContainer,
-                            ),
-                          ),
+              width: 152,
+              child: WordivaElevatedCard(
+                onTap: onTap,
+                padding: const EdgeInsets.all(12),
+                radius: 18,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        gradient: WordivaGradients.softTint(scheme),
+                        borderRadius: BorderRadius.circular(11),
+                      ),
+                      child: Text(
+                        topic.icon,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: scheme.onPrimaryContainer,
                         ),
-                        const SizedBox(width: 9),
-                        Expanded(
-                          child: Text(
-                            topic.title,
-                            maxLines: 2,
-                            style: theme.textTheme.labelLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        topic.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -1054,63 +1204,100 @@ class _PracticeBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Material(
-      color: scheme.secondaryContainer,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: scheme.primary,
-                  borderRadius: BorderRadius.circular(14),
+    return Container(
+      decoration: BoxDecoration(
+        gradient: WordivaGradients.cardAccent,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: WordivaPalette.indigo.withValues(alpha: 0.24),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(22),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    Icons.chat_bubble_outline_rounded,
+                    color: Colors.white,
+                  ),
                 ),
-                child: Icon(Icons.chat_bubble_outline, color: scheme.onPrimary),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Practise real conversations',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: scheme.onSecondaryContainer,
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Practise real conversations',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      'Cafés, interviews, travel and more.',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSecondaryContainer,
+                      const SizedBox(height: 3),
+                      Text(
+                        'Cafés, interviews, travel & daily fluency.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: Colors.white.withValues(alpha: 0.85),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextButton.icon(
-                      onPressed: onInterview,
-                      style: TextButton.styleFrom(
-                        foregroundColor: scheme.primary,
-                        padding: EdgeInsets.zero,
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      const SizedBox(height: 8),
+                      InkWell(
+                        onTap: onInterview,
+                        borderRadius: BorderRadius.circular(99),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.business_center_outlined,
+                                size: 14,
+                                color: Colors.white,
+                              ),
+                              SizedBox(width: 5),
+                              Text(
+                                'Interview prep',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      icon: const Icon(Icons.business_center_outlined, size: 16),
-                      label: const Text('Interview prep'),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Icon(Icons.arrow_forward, color: scheme.onSecondaryContainer),
-            ],
+                const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+              ],
+            ),
           ),
         ),
       ),
@@ -1125,17 +1312,15 @@ class _DailyWordUnavailable extends StatelessWidget {
   final VoidCallback onRetry;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(message),
-          const SizedBox(height: 8),
-          TextButton(onPressed: onRetry, child: const Text('Try again')),
-        ],
-      ),
+  Widget build(BuildContext context) => WordivaElevatedCard(
+    padding: const EdgeInsets.all(18),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(message),
+        const SizedBox(height: 8),
+        TextButton(onPressed: onRetry, child: const Text('Try again')),
+      ],
     ),
   );
 }

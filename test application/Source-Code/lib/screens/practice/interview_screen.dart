@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/interview_prep.dart';
 import '../../data/learning_progress.dart';
 import '../../services/pronunciation_service.dart';
+import '../../widgets/wordiva_ui.dart';
 import 'speaking_screen.dart';
 
 class InterviewScreen extends StatefulWidget {
@@ -106,56 +107,18 @@ class _InterviewScreenState extends State<InterviewScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
       children: [
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [scheme.primary, scheme.tertiary],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            borderRadius: BorderRadius.circular(22),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(Icons.business_center_outlined,
-                      color: scheme.onPrimary),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Interview preparation',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      color: scheme.onPrimary,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Master common questions with STAR answers, model phrasing, and voice practice.',
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: scheme.onPrimary.withValues(alpha: 0.9),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Icon(Icons.check_circle_outline,
-                      size: 16, color: scheme.onPrimary),
-                  const SizedBox(width: 6),
-                  Text(
-                    '${_reviewed.length} of ${interviewQuestions.length} questions reviewed',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: scheme.onPrimary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+        WordivaHeroBanner(
+          eyebrow: 'CAREER & INTERVIEWS',
+          icon: Icons.business_center_rounded,
+          title: 'Interview preparation',
+          subtitle:
+              'Master common questions with STAR answers, model phrasing, and voice practice.',
+          bottom: WordivaPillBadge(
+            label:
+                '${_reviewed.length} of ${interviewQuestions.length} reviewed',
+            icon: Icons.check_circle_outline,
+            backgroundColor: const Color(0x28FFFFFF),
+            foregroundColor: Colors.white,
           ),
         ).animate().fade(duration: 300.ms).slideY(begin: 0.05, end: 0),
         const SizedBox(height: 16),

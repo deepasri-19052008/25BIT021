@@ -111,13 +111,18 @@ class _AuthPanelState extends State<AuthPanel> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Container(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(28),
       decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: scheme.outlineVariant.withValues(alpha: 0.55),
-        ),
+        color: scheme.surfaceContainerLow.withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.45)),
+        boxShadow: [
+          BoxShadow(
+            color: scheme.primary.withValues(alpha: 0.08),
+            blurRadius: 28,
+            offset: const Offset(0, 14),
+          ),
+        ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -468,29 +473,43 @@ class _SignupFormState extends State<_SignupForm> {
             ),
             validator: _validatePassword,
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              for (var i = 0; i < 4; i++) ...[
-                Expanded(
-                  child: Container(
-                    height: 5,
-                    margin: const EdgeInsets.only(right: 5),
-                    decoration: BoxDecoration(
-                      color: i < strength
-                          ? (strength <= 1
-                              ? theme.colorScheme.error
-                              : strength == 2
-                              ? theme.colorScheme.tertiary
-                              : theme.colorScheme.primary)
-                          : theme.colorScheme.surfaceContainerHighest,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (var i = 0; i < 4; i++)
+              Expanded(
+                child: Container(
+                  height: 5,
+                  margin: EdgeInsets.only(right: i == 3 ? 8 : 5),
+                  decoration: BoxDecoration(
+                    color: i < strength
+                        ? (strength <= 1
+                            ? theme.colorScheme.error
+                            : strength == 2
+                            ? theme.colorScheme.secondary
+                            : theme.colorScheme.primary)
+                        : theme.colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(99),
                   ),
                 ),
-              ],
-            ],
-          ),
+              ),
+            Text(
+              strength <= 1
+                  ? 'Weak'
+                  : strength == 2
+                  ? 'Fair'
+                  : strength == 3
+                  ? 'Good'
+                  : 'Strong',
+              style: theme.textTheme.labelSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: strength <= 1
+                    ? theme.colorScheme.error
+                    : theme.colorScheme.primary,
+              ),
+            ),
+          ],
+        ),
           const SizedBox(height: 12),
           TextFormField(
             key: const ValueKey('auth-confirm-password-field'),

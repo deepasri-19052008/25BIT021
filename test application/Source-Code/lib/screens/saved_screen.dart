@@ -4,6 +4,7 @@ import '../data/learning_progress.dart';
 import '../data/local_word_store.dart';
 import '../models/word_entry.dart';
 import '../services/pronunciation_service.dart';
+import '../widgets/wordiva_ui.dart';
 import 'progress_screen.dart';
 
 class SavedScreen extends StatefulWidget {
@@ -67,47 +68,87 @@ class _SavedScreenState extends State<SavedScreen> {
 
     return DefaultTabController(
       length: 3,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Your collection',
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
+      child: WordivaScaffoldBackdrop(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Your collection',
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
-                      Text(
-                        '${favorites.length} saved · ${recent.length} recent searches',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
+                        Text(
+                          '${favorites.length} saved · ${recent.length} recent searches',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
+                  ),
+                  Container(
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      gradient: WordivaGradients.softTint(scheme),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: Icon(
+                      Icons.bookmarks_rounded,
+                      color: scheme.primary,
+                      size: 20,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: scheme.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: scheme.outlineVariant.withValues(alpha: 0.5),
                   ),
                 ),
-                Icon(Icons.bookmarks_outlined, color: scheme.primary),
-              ],
+                child: TabBar(
+                  dividerColor: Colors.transparent,
+                  indicatorSize: TabBarIndicatorSize.tab,
+                  indicator: BoxDecoration(
+                    gradient: WordivaGradients.cardAccent,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  labelColor: Colors.white,
+                  unselectedLabelColor: scheme.onSurfaceVariant,
+                  labelStyle: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                  ),
+                  tabs: const [
+                    Tab(
+                      text: 'Favourites',
+                      icon: Icon(Icons.bookmark_outline, size: 18),
+                    ),
+                    Tab(text: 'History', icon: Icon(Icons.history, size: 18)),
+                    Tab(
+                      text: 'Progress',
+                      icon: Icon(Icons.insights_outlined, size: 18),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: TabBar(
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              tabs: const [
-                Tab(text: 'Favourites', icon: Icon(Icons.bookmark_outline)),
-                Tab(text: 'History', icon: Icon(Icons.history)),
-                Tab(text: 'Progress', icon: Icon(Icons.insights_outlined)),
-              ],
-            ),
-          ),
           Expanded(
             child: TabBarView(
               children: [
@@ -153,11 +194,22 @@ class _SavedScreenState extends State<SavedScreen> {
                           await widget.store.removeFavorite(entry.word);
                           if (mounted) setState(() {});
                         },
-                        onListen: (entry) => PronunciationService.instance
-                            .playPronunciation(
-                          audioUrl: entry.audioUrl,
-                          fallbackText: entry.word,
-                        ),
+                        onListen: (entry) async {
+                          final ok = await PronunciationService.instance
+                              .playPronunciation(
+                            audioUrl: entry.audioUrl,
+                            fallbackText: entry.word,
+                          );
+                          if (!ok && context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Pronunciation unavailable. Check volume or TTS settings.',
+                                ),
+                              ),
+                            );
+                          }
+                        },
                         onMaster: widget.progress == null
                             ? null
                             : (entry) async {
@@ -211,6 +263,7 @@ class _SavedScreenState extends State<SavedScreen> {
           ),
         ],
       ),
+      ),
     );
   }
 }
@@ -250,12 +303,18 @@ class _SavedWordList extends StatelessWidget {
         final isMastered = mastered.contains(entry.word.toLowerCase());
         return Card(
           child: ListTile(
-            leading: CircleAvatar(
-              backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+            leading: Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                gradient: WordivaGradients.cardAccent,
+                shape: BoxShape.circle,
+              ),
               child: Text(
                 entry.word.substring(0, 1).toUpperCase(),
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onPrimaryContainer,
+                style: const TextStyle(
+                  color: Colors.white,
                   fontWeight: FontWeight.w800,
                 ),
               ),

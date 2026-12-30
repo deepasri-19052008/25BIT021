@@ -9,6 +9,7 @@ import '../models/word_entry.dart';
 import '../services/dictionary_service.dart';
 import '../services/pronunciation_service.dart';
 import '../widgets/word_detail_card.dart';
+import '../widgets/wordiva_ui.dart';
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({
@@ -245,188 +246,222 @@ class _SearchScreenState extends State<SearchScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-      children: [
-        Text(
-          'Find your word',
-          style: theme.textTheme.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        const SizedBox(height: 5),
-        Text(
-          'Search over 107,000 English words with meanings, phonetics, audio, examples, and offline support.',
-          style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 17),
-        TextField(
-          key: const ValueKey('word-search-input'),
-          controller: _controller,
-          focusNode: _focusNode,
-          autofocus: widget.autoFocus,
-          textInputAction: TextInputAction.search,
-          onChanged: _onTextChanged,
-          onSubmitted: _lookup,
-          decoration: InputDecoration(
-            hintText: 'Type any English word to explore',
-            prefixIcon: const Icon(Icons.search),
-            suffixIcon: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  key: const ValueKey('word-search-voice'),
-                  tooltip: _listening ? 'Stop voice search' : 'Voice search',
-                  color: _listening ? theme.colorScheme.error : null,
-                  onPressed: _voiceLookup,
-                  icon: Icon(_listening ? Icons.stop : Icons.mic_none),
-                ),
-                if (_controller.text.isNotEmpty)
-                  IconButton(
-                    key: const ValueKey('word-search-clear'),
-                    tooltip: 'Clear search',
-                    onPressed: _clearSearch,
-                    icon: const Icon(Icons.close),
-                  ),
-                IconButton(
-                  key: const ValueKey('word-search-submit'),
-                  tooltip: 'Search word',
-                  onPressed: () => _lookup(_controller.text),
-                  icon: const Icon(Icons.arrow_forward),
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (_voiceError != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            _voiceError!,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.error,
-            ),
-          ),
-        ],
-        if (_isLoading) ...[
-          const SizedBox(height: 22),
-          const Center(child: CircularProgressIndicator()),
-        ],
-        if (_showSuggestions && !_isLoading) ...[
-          const SizedBox(height: 14),
-          if (_loadingSuggestions)
-            const LinearProgressIndicator(minHeight: 2)
-          else if (_suggestions.isNotEmpty)
-            _SuggestionList(
-              title: 'Suggestions',
-              words: _suggestions,
-              onSelected: _lookup,
-            )
-          else if (_suggestionError != null)
-            Text(
-              _suggestionError!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.error,
-              ),
-            )
-          else if (_controller.text.trim().isEmpty &&
-              widget.store.recentWords.isNotEmpty)
-            _SuggestionList(
-              title: 'Recent searches',
-              words: widget.store.recentWords,
-              onSelected: _lookup,
-            ),
-        ],
-        if (_errorMessage != null) ...[
-          const SizedBox(height: 18),
+    final scheme = theme.colorScheme;
+    return WordivaScaffoldBackdrop(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        children: [
+          const WordivaHeroBanner(
+            eyebrow: 'SMART DICTIONARY',
+            icon: Icons.travel_explore_rounded,
+            title: 'Find your word',
+            subtitle:
+                'Search over 107,000 English words with simple meanings, phonetics, pronunciation, examples, and offline access.',
+          ).animate().fade(duration: 280.ms).slideY(begin: 0.04, end: 0),
+          const SizedBox(height: 16),
           Container(
-            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: theme.colorScheme.errorContainer,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: Theme.of(context).brightness == Brightness.dark
+                  ? null
+                  : [
+                      BoxShadow(
+                        color: WordivaPalette.indigo.withValues(alpha: 0.07),
+                        blurRadius: 18,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _errorMessage!,
-                  style: TextStyle(color: theme.colorScheme.onErrorContainer),
+            child: TextField(
+              key: const ValueKey('word-search-input'),
+              controller: _controller,
+              focusNode: _focusNode,
+              autofocus: widget.autoFocus,
+              textInputAction: TextInputAction.search,
+              onChanged: _onTextChanged,
+              onSubmitted: _lookup,
+              decoration: InputDecoration(
+                hintText: 'Type any English word to explore',
+                prefixIcon: Icon(Icons.search_rounded, color: scheme.primary),
+                suffixIcon: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      key: const ValueKey('word-search-voice'),
+                      tooltip:
+                          _listening ? 'Stop voice search' : 'Voice search',
+                      color: _listening ? scheme.error : scheme.primary,
+                      onPressed: _voiceLookup,
+                      icon: Icon(
+                        _listening ? Icons.stop_rounded : Icons.mic_none_rounded,
+                      ),
+                    ),
+                    if (_controller.text.isNotEmpty)
+                      IconButton(
+                        key: const ValueKey('word-search-clear'),
+                        tooltip: 'Clear search',
+                        onPressed: _clearSearch,
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: IconButton.filled(
+                        key: const ValueKey('word-search-submit'),
+                        tooltip: 'Search word',
+                        style: IconButton.styleFrom(
+                          backgroundColor: scheme.primary,
+                          foregroundColor: scheme.onPrimary,
+                        ),
+                        onPressed: () => _lookup(_controller.text),
+                        icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+                      ),
+                    ),
+                  ],
                 ),
-                if (_canRetry && _lastQuery != null) ...[
-                  const SizedBox(height: 8),
-                  TextButton.icon(
-                    onPressed: () => _lookup(_lastQuery!),
-                    icon: const Icon(Icons.refresh, size: 18),
-                    label: const Text('Retry'),
-                  ),
-                ],
-              ],
+              ),
             ),
           ),
-          if (_suggestions.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            _SuggestionList(
-              title: 'Did you mean?',
-              words: _suggestions,
-              onSelected: _lookup,
-              highlight: true,
+          if (_voiceError != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _voiceError!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: scheme.error,
+              ),
             ),
           ],
-          if (_suggestionError != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 8),
-              child: Text(
+          if (_isLoading) ...[
+            const SizedBox(height: 26),
+            const Center(child: CircularProgressIndicator()),
+          ],
+          if (_showSuggestions && !_isLoading) ...[
+            const SizedBox(height: 16),
+            if (_loadingSuggestions)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(99),
+                child: const LinearProgressIndicator(minHeight: 3),
+              )
+            else if (_suggestions.isNotEmpty)
+              _SuggestionList(
+                title: 'Suggestions',
+                words: _suggestions,
+                onSelected: _lookup,
+              )
+            else if (_suggestionError != null)
+              Text(
                 _suggestionError!,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.error,
+                  color: scheme.error,
                 ),
+              )
+            else if (_controller.text.trim().isEmpty &&
+                widget.store.recentWords.isNotEmpty)
+              _SuggestionList(
+                title: 'Recent searches',
+                words: widget.store.recentWords,
+                onSelected: _lookup,
+              ),
+          ],
+          if (_errorMessage != null) ...[
+            const SizedBox(height: 18),
+            WordivaElevatedCard(
+              color: scheme.errorContainer,
+              borderColor: scheme.error.withValues(alpha: 0.25),
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.error_outline_rounded,
+                        color: scheme.onErrorContainer,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          _errorMessage!,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onErrorContainer,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (_canRetry && _lastQuery != null) ...[
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      onPressed: () => _lookup(_lastQuery!),
+                      icon: const Icon(Icons.refresh_rounded, size: 18),
+                      label: const Text('Retry'),
+                    ),
+                  ],
+                ],
               ),
             ),
-        ],
-        if (_entry case final entry?) ...[
-          const SizedBox(height: 20),
-          WordDetailCard(
-            entry: entry,
-            isFavorite: widget.store.isFavorite(entry.word),
-            onFavoritePressed: () => _toggleFavorite(entry),
-            onWordSelected: _lookup,
-            onPracticeSpeaking: widget.onPracticeSpeaking,
-          ).animate().fade(duration: 280.ms).slideY(begin: 0.04, end: 0),
-        ],
-        if (!_isLoading && _entry == null && _errorMessage == null) ...[
-          if (!_showSuggestions && _controller.text.trim().isEmpty) ...[
-            const SizedBox(height: 18),
-            _SuggestionList(
-              title: widget.store.recentWords.isNotEmpty
-                  ? 'Recent searches'
-                  : 'Try searching',
-              words: widget.store.recentWords.isNotEmpty
-                  ? widget.store.recentWords
-                  : _starterWords,
-              onSelected: _lookup,
-            ),
-          ] else if (_showSuggestions &&
-              _controller.text.trim().isEmpty &&
-              widget.store.recentWords.isEmpty &&
-              _suggestions.isEmpty) ...[
-            const SizedBox(height: 4),
-            _SuggestionList(
-              title: 'Try searching',
-              words: _starterWords,
-              onSelected: _lookup,
+            if (_suggestions.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              _SuggestionList(
+                title: 'Did you mean?',
+                words: _suggestions,
+                onSelected: _lookup,
+                highlight: true,
+              ),
+            ],
+            if (_suggestionError != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  _suggestionError!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.error,
+                  ),
+                ),
+              ),
+          ],
+          if (_entry case final entry?) ...[
+            const SizedBox(height: 20),
+            WordDetailCard(
+              entry: entry,
+              isFavorite: widget.store.isFavorite(entry.word),
+              onFavoritePressed: () => _toggleFavorite(entry),
+              onWordSelected: _lookup,
+              onPracticeSpeaking: widget.onPracticeSpeaking,
+            ).animate().fade(duration: 280.ms).slideY(begin: 0.04, end: 0),
+          ],
+          if (!_isLoading && _entry == null && _errorMessage == null) ...[
+            if (!_showSuggestions && _controller.text.trim().isEmpty) ...[
+              const SizedBox(height: 18),
+              _SuggestionList(
+                title: widget.store.recentWords.isNotEmpty
+                    ? 'Recent searches'
+                    : 'Try searching',
+                words: widget.store.recentWords.isNotEmpty
+                    ? widget.store.recentWords
+                    : _starterWords,
+                onSelected: _lookup,
+              ),
+            ] else if (_showSuggestions &&
+                _controller.text.trim().isEmpty &&
+                widget.store.recentWords.isEmpty &&
+                _suggestions.isEmpty) ...[
+              const SizedBox(height: 6),
+              _SuggestionList(
+                title: 'Try searching',
+                words: _starterWords,
+                onSelected: _lookup,
+              ),
+            ],
+            const SizedBox(height: 22),
+            const _SearchHint(
+              icon: Icons.menu_book_rounded,
+              text:
+                  'Simple explanations, phonetics, pronunciation, examples, synonyms, and offline dictionary support.',
             ),
           ],
-          const Padding(
-            padding: EdgeInsets.only(top: 28),
-            child: _SearchHint(
-              icon: Icons.menu_book_outlined,
-              text:
-                  'Simple explanations, pronunciation, multiple meanings, synonyms, and offline dictionary support.',
-            ),
-          ),
         ],
-      ],
+      ),
     );
   }
 }
@@ -447,25 +482,24 @@ class _SuggestionList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final child = Column(
+    final scheme = theme.colorScheme;
+    final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: 8),
+          padding: const EdgeInsets.only(bottom: 10),
           child: Row(
             children: [
-              if (highlight) ...[
-                Icon(
-                  Icons.spellcheck,
-                  size: 17,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: 6),
-              ],
+              Icon(
+                highlight ? Icons.spellcheck_rounded : Icons.auto_awesome,
+                size: 17,
+                color: scheme.primary,
+              ),
+              const SizedBox(width: 7),
               Text(
                 title,
                 style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ],
@@ -473,11 +507,15 @@ class _SuggestionList extends StatelessWidget {
         ),
         Wrap(
           spacing: 8,
-          runSpacing: 4,
+          runSpacing: 6,
           children: words
               .map(
                 (word) => ActionChip(
-                  avatar: const Icon(Icons.search, size: 16),
+                  avatar: Icon(
+                    Icons.search_rounded,
+                    size: 16,
+                    color: scheme.primary,
+                  ),
                   label: Text(word),
                   onPressed: () => onSelected(word),
                 ),
@@ -486,14 +524,14 @@ class _SuggestionList extends StatelessWidget {
         ),
       ],
     );
-    if (!highlight) return child;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.secondaryContainer.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: child,
+    return WordivaElevatedCard(
+      padding: const EdgeInsets.all(16),
+      radius: 20,
+      color: highlight
+          ? scheme.secondaryContainer.withValues(alpha: 0.55)
+          : scheme.surfaceContainerLow,
+      borderColor: highlight ? scheme.secondary.withValues(alpha: 0.35) : null,
+      child: content,
     );
   }
 }
@@ -507,16 +545,28 @@ class _SearchHint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Center(
-      child: Column(
+    final scheme = theme.colorScheme;
+    return WordivaElevatedCard(
+      padding: const EdgeInsets.all(20),
+      child: Row(
         children: [
-          Icon(icon, size: 40, color: theme.colorScheme.primary),
-          const SizedBox(height: 9),
-          Text(
-            text,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+          Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              gradient: WordivaGradients.softTint(scheme),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, size: 22, color: scheme.primary),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(
+              text,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+              ),
             ),
           ),
         ],

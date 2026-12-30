@@ -7,6 +7,7 @@ import '../../data/game_bank.dart';
 import '../../data/learning_progress.dart';
 import '../../models/word_entry.dart';
 import '../../services/pronunciation_service.dart';
+import '../../widgets/wordiva_ui.dart';
 
 class MatchingScreen extends StatefulWidget {
   const MatchingScreen({
@@ -480,33 +481,12 @@ class _MatchComplete extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
       children: [
-        Card(
-          margin: EdgeInsets.zero,
-          color: scheme.primaryContainer,
-          child: Padding(
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              children: [
-                Icon(Icons.celebration_outlined, size: 42,
-                    color: scheme.onPrimaryContainer),
-                const SizedBox(height: 8),
-                Text(
-                  'All pairs matched!',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    color: scheme.onPrimaryContainer,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '${pairs.length} words in ${seconds}s · $mistakes ${mistakes == 1 ? 'miss' : 'misses'}',
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    color: scheme.onPrimaryContainer,
-                  ),
-                ),
-              ],
-            ),
-          ),
+        WordivaHeroBanner(
+          eyebrow: 'WORD MATCHING',
+          icon: Icons.celebration_outlined,
+          title: 'All pairs matched!',
+          subtitle:
+              '${pairs.length} words in ${seconds}s · $mistakes ${mistakes == 1 ? 'miss' : 'misses'}',
         ),
         const SizedBox(height: 20),
         Text('Matched vocabulary', style: theme.textTheme.titleLarge),
